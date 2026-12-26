@@ -5,7 +5,7 @@
 <title>TTMM</title>
 <meta name="claude:search" content="A group expense splitter for friends and family. People add shared expenses, split them equally, by amount, percent, shares, adjustment or item, and see who owes whom. Light sky-blue header with balance bars for each person. Data stays in the browser; similar to Splitwise or Tricount without accounts or payments.">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -17,7 +17,7 @@
 <style>
 :root{color-scheme:light;--bg:#fff;--ink:#122033;--soft:#54647a;--line:#dde6f0;--zone:#f2f7fd;--top:#e1f0ff;--topink:#122033;--btn:#1260f0;--btnink:#fff;--plus:#087352;--minus:#c22f3c}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 ui-rounded,"SF Pro Rounded","Segoe UI",Roboto,system-ui,sans-serif;overflow-x:clip}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}body{margin:0;min-height:100dvh;background:var(--bg);color:var(--ink);font:16px/1.5 ui-rounded,"SF Pro Rounded","Segoe UI",Roboto,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3,p{margin:0}h1{font-size:clamp(32px,8vw,46px);line-height:1.05;font-weight:800;overflow-wrap:anywhere}h2{font-size:21px;line-height:1.2}h3{font-size:17px}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;min-height:44px;border:0;border-radius:12px;padding:8px 16px;background:var(--zone);font-weight:650}
@@ -26,7 +26,7 @@ input,select,textarea{width:100%;min-height:46px;padding:9px 12px;border:1.5px s
 input[type=checkbox]{width:22px;height:22px;min-height:0;flex:none;accent-color:var(--btn)}
 :focus-visible{outline:3px solid #7fb0ff;outline-offset:2px}
 label{display:block;font-weight:600;font-size:15px}label>input:not([type=checkbox]),label>select,label>textarea{margin-top:4px;font-weight:400;font-size:16px}
-.wrap{max-width:760px;margin:auto;padding-inline:18px}
+.wrap{max-width:760px;margin:auto;padding-left:max(18px,env(safe-area-inset-left,0px));padding-right:max(18px,env(safe-area-inset-right,0px))}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.row>.fill{flex:1 1 130px}
 .soft{color:var(--soft);font-size:15px}.plus{color:var(--plus)}.minus{color:var(--minus)}
 .num{font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}
@@ -41,29 +41,29 @@ label{display:block;font-weight:600;font-size:15px}label>input:not([type=checkbo
 .top button{background:#fff}
 .top .bar{display:flex;justify-content:space-between;gap:10px;margin-bottom:18px}
 .top .sub{margin-top:8px;max-width:46ch}
-.bal{display:grid;gap:9px;margin-top:22px}
-.bal div{display:grid;grid-template-columns:minmax(0,5.6em) minmax(0,1fr) auto;gap:10px;align-items:center}
+.bal{display:grid;grid-template-columns:fit-content(5.6em) minmax(36px,1fr) auto;gap:9px 10px;align-items:center;margin-top:22px}
+.bal div{display:contents}
 .bal .who{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:650}
 .bal i{height:22px;position:relative;background:linear-gradient(#9db4cd,#9db4cd) center/2px 100% no-repeat}
 .bal b{position:absolute;top:2px;bottom:2px;min-width:2px}
 .bal .r{left:50%;background:#17b083;border-radius:0 6px 6px 0}.bal .l{right:50%;background:#f4646f;border-radius:6px 0 0 6px}
 .bal .num{min-width:5.2em;text-align:right}
 .tabs{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1.5px solid var(--line)}
-.tabs .wrap{display:flex;gap:4px;padding-inline:10px}
-.tabs button{flex:1;background:none;border-radius:0;padding:12px 4px;font-size:15px;border-bottom:3px solid transparent}
+.tabs .wrap{display:flex;gap:4px}
+.tabs button{flex:1 1 auto;background:none;border-radius:0;padding:12px 4px;font-size:15px;border-bottom:3px solid transparent}
 .tabs [aria-current=true]{border-color:var(--btn)}
 main{padding:22px 0 120px}
 .list{list-style:none;margin:0;padding:0}.list>li{border-bottom:1.5px solid var(--line)}
 .item{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:left;background:none;padding:12px 0;border-radius:0;font-weight:400}
-.item.g{grid-template-columns:minmax(0,1fr) auto}
+.item.g{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px}.item.g>:first-child{flex:1 1 170px}
 .item strong{display:block;overflow-wrap:anywhere}.item .soft{display:block}
 .day{background:var(--zone);border-radius:10px;text-align:center;padding:5px 0;font-size:13px;line-height:1.15}.day b{display:block;font-size:18px}
-.pay{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 0;flex-wrap:wrap}
+.pay{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 0}.pay>span:first-child{overflow-wrap:anywhere}.pay button{flex:none}
 .zone{background:var(--zone);border-radius:16px;padding:16px}
 .meter{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px}.meter i{grid-column:1/-1;height:12px;background:var(--zone);border-radius:6px;overflow:hidden}.meter b{display:block;height:100%;background:var(--btn)}
 .fab{position:fixed;inset:auto 0 0;padding:12px 18px max(14px,env(safe-area-inset-bottom));display:flex;justify-content:center;pointer-events:none;z-index:3}
 .fab button{pointer-events:auto;width:min(420px,100%);min-height:54px;font-size:18px;box-shadow:0 6px 20px #1260f040}
-dialog{border:0;padding:0;margin:auto;width:min(600px,100%);max-width:100%;max-height:94dvh;border-radius:20px;background:var(--bg);color:var(--ink);overflow:auto;overscroll-behavior:contain}
+dialog{border:0;padding:0;margin:auto;width:min(600px,100%);max-width:100%;max-height:94dvh;border-radius:20px;background:var(--bg);color:var(--ink);overflow:auto;overscroll-behavior:contain;scroll-padding-bottom:84px}
 @media(max-width:620px){dialog{margin:auto 0 0;border-radius:20px 20px 0 0}}
 dialog::backdrop{background:#12203366}
 dialog form{padding:20px 18px max(20px,env(safe-area-inset-bottom));display:grid;gap:14px}
@@ -74,7 +74,22 @@ dialog form{padding:20px 18px max(20px,env(safe-area-inset-bottom));display:grid
 .err{color:var(--minus);font-weight:650}.err:empty{display:none}
 #toast{position:fixed;left:50%;translate:-50% 0;bottom:92px;z-index:5;background:var(--ink);color:var(--bg);border-radius:14px;padding:6px 8px 6px 16px;display:flex;gap:8px;align-items:center;width:max-content;max-width:calc(100% - 32px)}#toast[hidden]{display:none}
 #toast button{background:none;text-decoration:underline}
-summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:650}summary::after{content:"+";margin-left:10px;font-size:22px}[open]>summary::after{content:"−"}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:650}.acts{position:sticky;bottom:0;background:var(--bg);padding-block:10px;z-index:1}
+.wide{display:none}.cols{display:grid;gap:26px 40px}
+@media(hover:hover){button:hover{filter:brightness(.96)}.item:hover{background:var(--zone)}}
+/* Small phones */
+@media(max-width:359px){.wrap{padding-inline:14px}.tabs button{font-size:14px;padding-inline:2px}.bal{column-gap:7px}.pp{grid-template-columns:minmax(0,1fr) 100px}.chips button{padding-inline:11px}}
+/* Tablets: groups as cards, sections side by side */
+@media(min-width:600px){.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:14px}.cards>li{border:1.5px solid var(--line);border-radius:16px;overflow:hidden}.cards .item{padding:18px;height:100%}.cols{grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));align-items:start}}
+/* Phone held sideways */
+@media(max-height:480px){.top{padding-bottom:16px}.top .bar{margin-bottom:10px}.top h1{font-size:28px}.bal{margin-top:12px;row-gap:4px}.fab{padding-top:6px;padding-bottom:max(8px,env(safe-area-inset-bottom))}.fab button{min-height:46px;width:auto;padding-inline:28px;margin-left:auto}dialog form{gap:10px;padding-top:14px}}
+@media(max-height:480px) and (min-width:600px) and (max-width:899px){.bal{grid-template-columns:fit-content(5.6em) minmax(36px,1fr) auto fit-content(calc(5.6em + 22px)) minmax(36px,1fr) auto}.bal div:nth-child(even) .who{padding-left:22px}}
+/* Large tablets and computers: balances stay beside the content */
+@media(min-width:900px){.wrap{max-width:1080px}
+.shell{display:grid;grid-template-columns:minmax(330px,32%) minmax(0,1fr);min-height:100dvh}
+.shell>.top{position:sticky;top:0;height:100dvh;overflow-y:auto;padding-bottom:26px}.shell .wrap{padding-inline:clamp(22px,3vw,44px);max-width:900px;margin:0}.shell>.top .wrap{padding-left:max(clamp(22px,3vw,44px),env(safe-area-inset-left,0px))}.shell h1{font-size:34px}
+.shell main{padding-bottom:48px}.tabs button{flex:0 1 auto;padding-inline:18px}.fab{display:none}.wide{display:block;width:100%;min-height:50px;margin-top:24px}.top button.wide{background:var(--btn)}#toast{bottom:28px}}
+summary::after{content:"+";margin-left:10px;font-size:22px}[open]>summary::after{content:"−"}
 </style>
 <div id="app"></div>
 <dialog id="dlg" aria-label="Details"></dialog>
@@ -267,7 +282,7 @@ function homeView(){
   return`<header class="top"><div class="wrap"><h1>TTMM</h1><p class="sub">Split trips, dinners and household costs. No accounts, no bank details. Everything stays in this browser.</p></div></header>
   <main><div class="wrap stack">${warn()}
   ${appleWeb()&&!db.tip?`<div class="zone stack"><p><strong>On iPhone, iPad or Safari, add this page to your Home Screen or Dock first.</strong> Safari can erase a website's data after 7 days of use without a visit. The Home Screen version is exempt, and it keeps its own separate data.</p><div><button data-a="tip">Got it</button></div></div>`:''}
-  ${db.groups.length?`<h2>Your groups</h2><ul class="list">${db.groups.map(g=>{const b=balances(g),me=g.me?b[g.me]:null,open=Object.values(b).some(Boolean);
+  ${db.groups.length?`<h2>Your groups</h2><ul class="list cards">${db.groups.map(g=>{const b=balances(g),me=g.me?b[g.me]:null,open=Object.values(b).some(Boolean);
     return`<li><button class="item g" data-a="open" data-id="${g.id}"><span><strong>${esc(g.name)}</strong><span class="soft">${g.people.filter(p=>!p.off).length} people${hasDetails(g)?'':', totals only'}</span></span><span class="num ${me>0?'plus':me<0?'minus':''}">${me?(me>0?'You get ':'You owe ')+money(Math.abs(me),g.cur):open?'Open':'Settled'}</span></button></li>`}).join('')}</ul>`
   :`<div class="stack"><h2>Start with a group</h2><p>Name it, add nicknames, then put in what each person paid. TTMM works out who owes whom.</p></div>`}
   <div class="row"><button class="go fill" data-a="new">New group</button><button class="fill" data-a="restore">Open a backup or friend's copy</button></div>
@@ -281,14 +296,14 @@ function bars(g){
 function groupView(g){
   const T={settle:'Settle up',list:'Expenses',stats:'Insights',...(g.ro?{}:{set:'Group'})};
   const n=daysLeft(g),rep=g.items.some(x=>x.rep);
-  return`<header class="top"><div class="wrap"><div class="bar"><button data-a="home">${g.ro?'Go to TTMM':'All groups'}</button><button data-a="${g.ro?'text':'share'}">${g.ro?'Copy totals':'Share'}</button></div>
-  <h1>${esc(g.name)}</h1>${bars(g)}</div></header>
+  return`<div class="shell"><header class="top"><div class="wrap"><div class="bar"><button data-a="home">${g.ro?'Go to TTMM':'All groups'}</button><button data-a="${g.ro?'text':'share'}">${g.ro?'Copy totals':'Share'}</button></div>
+  <h1>${esc(g.name)}</h1>${bars(g)}${g.ro?'':'<button class="go wide" data-a="add">Add expense</button>'}</div></header><div class="body">
   <nav class="tabs"><div class="wrap">${Object.entries(T).map(([k,v])=>`<button data-a="tab" data-id="${k}" aria-current="${k===tab}">${v}</button>`).join('')}</div></nav>
   <main><div class="wrap stack">${warn()}
   ${g.ro?`<div class="zone"><p><strong>View only, as of ${esc(g.at.toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'}))}.</strong> ${g.old?'The details have expired, so only totals are shown.':'This copy does not update. After changes, ask for a new link.'}</p></div>`:g.sent&&g.ts>g.sent?`<div class="zone row"><p class="fill">You made changes after the last link you shared.</p><button data-a="share">Share a new link</button></div>`:''}
   ${!g.ro&&hasDetails(g)&&!rep&&n<=5?`<div class="zone row"><p class="fill">Details are erased in ${n} ${n===1?'day':'days'}. Totals stay.</p><button data-a="extend">Keep ${g.keep} more days</button></div>`:''}
   ${tab==='settle'?settleView(g):tab==='list'?listView(g):tab==='stats'?statsView(g):setView(g)}</div></main>
-  ${tab==='set'||g.ro?'':'<div class="fab"><button class="go" data-a="add">Add expense</button></div>'}`;
+  ${tab==='set'||g.ro?'':'<div class="fab"><button class="go" data-a="add">Add expense</button></div>'}</div></div>`;
 }
 function settleView(g){
   const d=debts(g),b=balances(g),low=g.people.filter(p=>!p.off).sort((x,y)=>b[x.id]-b[y.id])[0];
@@ -322,25 +337,25 @@ function stats(g){
 function statsView(g){
   const s=stats(g);if(!hasDetails(g))return'<h2>No spending to show</h2><p class="soft">Insights appear once the group has expenses.</p>';
   const m=(o,name)=>{const e=Object.entries(o).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]),mx=Math.max(1,...e.map(x=>x[1]));return e.map(([k,v])=>`<div class="meter"><span>${esc(name(k))}</span><span class="num">${money(v,g.cur)}</span><i><b style="width:${Math.max(0,v/mx*100)}%"></b></i></div>`).join('')};
-  return`<h2>The group spent ${money(s.tot,g.cur)}</h2><h3>By category</h3>${m(s.c,k=>CATS[k])}<h3>What each person paid</h3>${m(s.paid,k=>nm(g,k))}<h3>What each person's share was</h3>${m(s.owed,k=>nm(g,k))}`;
+  return`<h2>The group spent ${money(s.tot,g.cur)}</h2><div class="cols"><section class="stack"><h3>By category</h3>${m(s.c,k=>CATS[k])}</section><section class="stack"><h3>What each person paid</h3>${m(s.paid,k=>nm(g,k))}</section><section class="stack"><h3>What each person's share was</h3>${m(s.owed,k=>nm(g,k))}</section></div>`;
 }
 function setView(g){
-  return`<h2>People</h2><p class="soft">Use nicknames. Choose which one is you to see your own total on the first page.</p>
-  <ul class="list">${g.people.map(p=>`<li class="pay"><span><strong>${esc(p.n)}</strong> <span class="soft">${p.id===g.me?'You':''}${p.off?' Left':''}</span></span><button data-a="person" data-id="${p.id}">Edit</button></li>`).join('')}</ul><div><button data-a="person">Add person</button></div>
-  <h2>Settings</h2><label>Group name<input id="gname" data-c="gname" maxlength="50" value="${esc(g.name)}"></label>
+  return`<div class="cols"><section class="stack"><h2>People</h2><p class="soft">Use nicknames. Choose which one is you to see your own total on the first page.</p>
+  <ul class="list">${g.people.map(p=>`<li class="pay"><span><strong>${esc(p.n)}</strong> <span class="soft">${p.id===g.me?'You':''}${p.off?' Left':''}</span></span><button data-a="person" data-id="${p.id}">Edit</button></li>`).join('')}</ul><div><button data-a="person">Add person</button></div></section>
+  <section class="stack"><h2>Settings</h2><label>Group name<input id="gname" data-c="gname" maxlength="50" value="${esc(g.name)}"></label>
   <label>Keep details for<select id="gkeep" data-c="gkeep">${opt(KEEP,String(g.keep))}</select></label>
   <p class="soft">${!hasDetails(g)?'Only totals are stored for this group.':g.items.some(x=>x.rep)?'A repeating expense is active, so details are not erased automatically.':`Counted from the last change. In ${daysLeft(g)} days the entries are erased and only the totals owed stay.`}</p>
-  <div class="row">${hasDetails(g)?'<button data-a="extend">Restart the countdown</button><button data-a="totals">Erase details now, keep totals</button>':''}</div>
-  <h2>Copies</h2><p class="soft">A backup lets you move phones or hand the group to a friend. If both of you add expenses, open each other's backup and the entries are combined.</p>
+  <div class="row">${hasDetails(g)?'<button data-a="extend">Restart the countdown</button><button data-a="totals">Erase details now, keep totals</button>':''}</div></section>
+  <section class="stack"><h2>Copies</h2><p class="soft">A backup lets you move phones or hand the group to a friend. If both of you add expenses, open each other's backup and the entries are combined.</p>
   <div class="row"><button data-a="backup">Make a backup</button><button data-a="restore">Open a backup</button><button data-a="csv">Spreadsheet (CSV)</button></div>
   <details><summary>Recent activity</summary><ul class="list">${g.log.map(l=>`<li style="padding:8px 0">${esc(l.m)}<br><span class="soft">${new Date(l.t).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'})}</span></li>`).join('')||'<li class="soft">Nothing yet.</li>'}</ul></details>
-  <div><button class="bad" data-a="delgroup">Delete this group</button></div>`;
+  <div><button class="bad" data-a="delgroup">Delete this group</button></div></section></div>`;
 }
 
 /* ---------- Dialogs ---------- */
 const dlg=$('#dlg');let onSubmit=null;
 function show(title,body,btn,fn,extra=''){
-  dlg.innerHTML=`<form novalidate><h2>${title}</h2>${body}<p class="err" role="alert"></p><div class="row">${btn?`<button class="go fill">${btn}</button>`:''}<button type="button" class="fill" data-a="close">${btn?'Cancel':'Close'}</button></div>${extra}</form>`;
+  dlg.innerHTML=`<form novalidate><h2>${title}</h2>${body}<p class="err" role="alert"></p><div class="row acts">${btn?`<button class="go fill">${btn}</button>`:''}<button type="button" class="fill" data-a="close">${btn?'Cancel':'Close'}</button></div>${extra}</form>`;
   onSubmit=fn;if(!dlg.open)dlg.showModal();dlg.scrollTop=0;
 }
 const close=()=>dlg.close();
@@ -408,7 +423,7 @@ function expense(g,x){
     items:x?.items?x.items.map(i=>({n:i.n,a:plain(i.a,x.cur),w:new Set(i.w)})):[{n:'',a:'',w:new Set()}],tax:x?.tax?plain(x.tax,x.cur):'',tip:x?.tip?plain(x.tip,x.cur):''};
   const c=x?.cur||g.cur;
   show(x?'Edit expense':'Add expense',`<label>What was it for?<input id="e1" maxlength="80" value="${esc(x?.desc)}" placeholder="Dinner" autocomplete="off"></label>
-  <div class="two amt"><label>Amount<input id="e2" value="${x?plain(x.amt,c):''}" placeholder="48.50 or 20+28.50" autocomplete="off"></label><label>Currency<select id="e3">${curOpt(c)}</select></label></div>
+  <div class="two amt"><label>Amount<input id="e2" value="${x?plain(x.amt,c):''}" placeholder="20 or 12+8" autocomplete="off"></label><label>Currency<select id="e3">${curOpt(c)}</select></label></div>
   <label id="erate">Exchange rate<input id="e4" inputmode="decimal" value="${x&&c!==g.cur?x.rate:''}" autocomplete="off"><span class="soft" id="ratehint"></span></label>
   <div class="two"><label>Category<select id="e5">${opt(CATS,x?.cat||'food')}</select></label><label>Date<input id="e6" type="date" value="${x?.date||today()}"></label></div>
   <div class="line" id="payers"></div><div class="line" id="split"></div><div class="zone" id="pre" aria-live="polite"></div>
@@ -591,7 +606,7 @@ document.addEventListener('click',e=>{
   if(s.ix){d.items.splice(s.ix,1);drawSplit(g);return}
   const A={
     close,home(){location.hash='home'},open(){tab='settle';q={t:'',c:'',p:''};location.hash='g-'+s.id},tip(){db.tip=1;save();draw()},new:newGroup,restore,sample,
-    tab(){tab=s.id;draw();const n=$('.tabs').offsetTop;if(scrollY>n)scrollTo(0,n)},
+    tab(){tab=s.id;draw();const n=$('.body').offsetTop;if(scrollY>n)scrollTo(0,n)},
     add(){expense(g)},additem(){d.items.push({n:'',a:'',w:new Set()});drawSplit(g);dlg.querySelector(`[data-in="${d.items.length-1}"]`).focus()},
     edit(){const x=g.items.find(i=>i.id===s.id);if(g.ro)return detail(g,x);if(x.cat==='carry')return toast('Carried totals cannot be edited. Record a payment to change them.');editing=x;x.t==='pay'?payment(g,x):expense(g,x)},
     delitem(){const x=editing;g.items=g.items.filter(i=>i!==x);g.dead[x.id]=1;changed(g,`${x.desc||'Payment'} deleted`);close();draw();toast('Deleted','Undo',()=>{g.items.push({...x,id:uid(),up:Date.now()});changed(g,`${x.desc||'Payment'} restored`);draw()})},
