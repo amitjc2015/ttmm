@@ -12,4 +12,6 @@ If you host it at another address, change `SITE` in `index.html` to match.
 
 There is nothing to build or install. `index.html` works without the other files; they add offline use and the Home Screen icon.
 
+Use the hosted address for real groups. Opening `index.html` straight from a folder is fine for a quick look, but browsers do not store data reliably that way.
+
 On iPhone and iPad, add the page to the Home Screen before entering data. See "How long data really lasts" in [FEATURES.md](FEATURES.md).

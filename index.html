@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>TTMM</title>
-<meta name="claude:search" content="A group expense splitter for friends and family. People add shared expenses, split them equally, by amount, percent, shares, adjustment or item, and see who owes whom. Light sky-blue header with balance bars for each person. Data stays in the browser; similar to Splitwise or Tricount without accounts or payments.">
+<meta name="claude:search" content="A group expense splitter for friends and family. People add shared expenses, split them equally, by amount, percent, shares, adjustment or item, and see who owes whom. Four light color themes to pick at the top, with balance bars for each person. Data stays in the browser; similar to Splitwise or Tricount without accounts or payments.">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
@@ -15,16 +15,20 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
-:root{color-scheme:light;--bg:#fff;--ink:#122033;--soft:#54647a;--line:#dde6f0;--zone:#f2f7fd;--top:#e1f0ff;--topink:#122033;--btn:#1260f0;--btnink:#fff;--plus:#087352;--minus:#c22f3c}
+:root{color-scheme:light;--bg:#fff;--ink:#122033;--soft:#54647a;--line:#dde6f0;--zone:#f2f7fd;--top:#e1f0ff;--topink:#122033;--btn:#1260f0;--btnink:#fff;--plus:#087352;--minus:#c22f3c;--up:#17b083;--down:#f4646f;--r:12px;--head:inherit;--hw:800}
+/* Themes. Modern is the default above; the picker sets data-look. */
+[data-look=cool]{--ink:#0b2b33;--soft:#456069;--line:#d0e5e6;--zone:#eefaf9;--top:#d5f4f1;--topink:#0b2b33;--btn:#0b7285;--plus:#0a6647;--minus:#b32c46;--up:#19ab8c;--down:#ef708a;--r:22px}
+[data-look=professional]{--ink:#1a2433;--soft:#566173;--line:#d9dee6;--zone:#f3f5f8;--top:#e9edf2;--topink:#1a2433;--btn:#243b5a;--plus:#1c6341;--minus:#a52b32;--up:#3d8f68;--down:#cc5a5f;--r:6px;--hw:700}
+[data-look=elegant]{--ink:#2c1a2a;--soft:#6b5968;--line:#e9dde6;--zone:#faf5f9;--top:#f6ebf2;--topink:#2c1a2a;--btn:#6d2e5b;--plus:#2a664b;--minus:#a02e41;--up:#5e9c80;--down:#cf6f80;--r:3px;--head:"Iowan Old Style",Palatino,"Palatino Linotype",Georgia,serif;--hw:600}
 *{box-sizing:border-box;min-width:0}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}body{margin:0;min-height:100dvh;background:var(--bg);color:var(--ink);font:16px/1.5 ui-rounded,"SF Pro Rounded","Segoe UI",Roboto,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3,p{margin:0}h1{font-size:clamp(32px,8vw,46px);line-height:1.05;font-weight:800;overflow-wrap:anywhere}h2{font-size:21px;line-height:1.2}h3{font-size:17px}
+h1,h2,h3,p{margin:0}h1,h2{font-family:var(--head)}h1{font-size:clamp(32px,8vw,46px);line-height:1.05;font-weight:var(--hw);overflow-wrap:anywhere}h2{font-size:21px;line-height:1.2}h3{font-size:17px}
 button,input,select,textarea{font:inherit;color:inherit}
-button{cursor:pointer;min-height:44px;border:0;border-radius:12px;padding:8px 16px;background:var(--zone);font-weight:650}
+button{cursor:pointer;min-height:44px;border:0;border-radius:var(--r);padding:8px 16px;background:var(--zone);font-weight:650}
 .go{background:var(--btn);color:var(--btnink)}.bad{color:var(--minus)}.link{background:none;padding:8px 4px;text-decoration:underline;text-underline-offset:3px}
-input,select,textarea{width:100%;min-height:46px;padding:9px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg)}
+input,select,textarea{width:100%;min-height:46px;padding:9px 12px;border:1.5px solid var(--line);border-radius:min(var(--r),14px);background:var(--bg)}
 input[type=checkbox]{width:22px;height:22px;min-height:0;flex:none;accent-color:var(--btn)}
-:focus-visible{outline:3px solid #7fb0ff;outline-offset:2px}
+:focus-visible{outline:3px solid color-mix(in srgb,var(--btn) 55%,#fff);outline-offset:2px}
 label{display:block;font-weight:600;font-size:15px}label>input:not([type=checkbox]),label>select,label>textarea{margin-top:4px;font-weight:400;font-size:16px}
 .wrap{max-width:760px;margin:auto;padding-left:max(18px,env(safe-area-inset-left,0px));padding-right:max(18px,env(safe-area-inset-right,0px))}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.row>.fill{flex:1 1 130px}
@@ -37,16 +41,16 @@ label{display:block;font-weight:600;font-size:15px}label>input:not([type=checkbo
 </head>
 <body>
 <style>
-.top{background:var(--top);color:var(--topink);padding:max(14px,env(safe-area-inset-top)) 0 26px}
+.top{background:var(--top);color:var(--topink);padding:14px 0 26px}
 .top button{background:#fff}
 .top .bar{display:flex;justify-content:space-between;gap:10px;margin-bottom:18px}
 .top .sub{margin-top:8px;max-width:46ch}
 .bal{display:grid;grid-template-columns:fit-content(5.6em) minmax(36px,1fr) auto;gap:9px 10px;align-items:center;margin-top:22px}
 .bal div{display:contents}
 .bal .who{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:650}
-.bal i{height:22px;position:relative;background:linear-gradient(#9db4cd,#9db4cd) center/2px 100% no-repeat}
+.bal i{height:22px;position:relative;background:linear-gradient(var(--soft),var(--soft)) center/2px 100% no-repeat}
 .bal b{position:absolute;top:2px;bottom:2px;min-width:2px}
-.bal .r{left:50%;background:#17b083;border-radius:0 6px 6px 0}.bal .l{right:50%;background:#f4646f;border-radius:6px 0 0 6px}
+.bal .r{left:50%;background:var(--up);border-radius:0 6px 6px 0}.bal .l{right:50%;background:var(--down);border-radius:6px 0 0 6px}
 .bal .num{min-width:5.2em;text-align:right}
 .tabs{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1.5px solid var(--line)}
 .tabs .wrap{display:flex;gap:4px}
@@ -62,7 +66,7 @@ main{padding:22px 0 120px}
 .zone{background:var(--zone);border-radius:16px;padding:16px}
 .meter{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px}.meter i{grid-column:1/-1;height:12px;background:var(--zone);border-radius:6px;overflow:hidden}.meter b{display:block;height:100%;background:var(--btn)}
 .fab{position:fixed;inset:auto 0 0;padding:12px 18px max(14px,env(safe-area-inset-bottom));display:flex;justify-content:center;pointer-events:none;z-index:3}
-.fab button{pointer-events:auto;width:min(420px,100%);min-height:54px;font-size:18px;box-shadow:0 6px 20px #1260f040}
+.fab button{pointer-events:auto;width:min(420px,100%);min-height:54px;font-size:18px;box-shadow:0 6px 20px color-mix(in srgb,var(--btn) 28%,transparent)}
 dialog{border:0;padding:0;margin:auto;width:min(600px,100%);max-width:100%;max-height:94dvh;border-radius:20px;background:var(--bg);color:var(--ink);overflow:auto;overscroll-behavior:contain;scroll-padding-bottom:84px}
 @media(max-width:620px){dialog{margin:auto 0 0;border-radius:20px 20px 0 0}}
 dialog::backdrop{background:#12203366}
@@ -86,11 +90,24 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weig
 @media(max-height:480px) and (min-width:600px) and (max-width:899px){.bal{grid-template-columns:fit-content(5.6em) minmax(36px,1fr) auto fit-content(calc(5.6em + 22px)) minmax(36px,1fr) auto}.bal div:nth-child(even) .who{padding-left:22px}}
 /* Large tablets and computers: balances stay beside the content */
 @media(min-width:900px){.wrap{max-width:1080px}
-.shell{display:grid;grid-template-columns:minmax(330px,32%) minmax(0,1fr);min-height:100dvh}
+.shell{display:grid;grid-template-columns:minmax(330px,32%) minmax(0,1fr);min-height:calc(100dvh - 46px)}
 .shell>.top{position:sticky;top:0;height:100dvh;overflow-y:auto;padding-bottom:26px}.shell .wrap{padding-inline:clamp(22px,3vw,44px);max-width:900px;margin:0}.shell>.top .wrap{padding-left:max(clamp(22px,3vw,44px),env(safe-area-inset-left,0px))}.shell h1{font-size:34px}
 .shell main{padding-bottom:48px}.tabs button{flex:0 1 auto;padding-inline:18px}.fab{display:none}.wide{display:block;width:100%;min-height:50px;margin-top:24px}.top button.wide{background:var(--btn)}#toast{bottom:28px}}
 summary::after{content:"+";margin-left:10px;font-size:22px}[open]>summary::after{content:"−"}
 </style>
+<style>
+.looks{background:var(--bg);padding-top:env(safe-area-inset-top,0px);border-bottom:1.5px solid var(--line)}
+.looks .wrap{display:flex;justify-content:flex-end;gap:2px}
+.looks button{display:flex;align-items:center;gap:7px;background:none;border-radius:0;padding:4px 10px;font-size:14px;font-weight:550;color:var(--soft)}
+.looks i{width:14px;height:14px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1px #0002}
+.looks [aria-pressed=true]{color:var(--ink);font-weight:700;box-shadow:inset 0 -3px var(--btn)}
+@media(max-width:599px){.looks .wrap{justify-content:space-between}.looks button{padding-inline:4px;gap:5px;font-size:13px}}
+@media(max-width:359px){.looks i{width:10px;height:10px}.looks button{padding-inline:2px;gap:4px}}
+@media(min-width:900px){.looks .wrap{max-width:none}}
+</style>
+<div class="looks" role="group" aria-label="Theme"><div class="wrap">
+<button data-look-to="modern"><i style="background:#1260f0"></i>Modern</button><button data-look-to="cool"><i style="background:#0b7285"></i>Cool</button><button data-look-to="professional"><i style="background:#243b5a"></i>Professional</button><button data-look-to="elegant"><i style="background:#6d2e5b"></i>Elegant</button>
+</div></div>
 <div id="app"></div>
 <dialog id="dlg" aria-label="Details"></dialog>
 <div id="toast" role="status" hidden></div>
@@ -599,9 +616,19 @@ function sample(){
   db.groups.unshift(g);changed(g,'Example created');tab='settle';location.hash='g-'+g.id;
 }
 
+/* ---------- Theme ---------- */
+const LOOK='ttmm.look';
+function look(n,keep){
+  if(!['cool','professional','elegant'].includes(n))n='modern';
+  document.documentElement.dataset.look=n;
+  if(keep)try{localStorage.setItem(LOOK,n)}catch{}
+  document.querySelectorAll('[data-look-to]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lookTo===n));
+  $('meta[name=theme-color]').content=getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+}
+
 /* ---------- Events ---------- */
 document.addEventListener('click',e=>{
-  const el=e.target.closest('button');if(!el)return;const g=cur(),s=el.dataset;
+  const el=e.target.closest('button');if(!el)return;const g=cur(),s=el.dataset;if(s.lookTo)return look(s.lookTo,true);
   if(s.chip){const set=s.i2==='who'?d.who:d.items[s.i2].w;set.has(s.chip)?set.delete(s.chip):set.add(s.chip);if(d.m==='adjust')drawSplit(g);else{el.setAttribute('aria-pressed',set.has(s.chip));preview(g)}return}
   if(s.ix){d.items.splice(s.ix,1);drawSplit(g);return}
   const A={
@@ -627,10 +654,10 @@ document.addEventListener('change',e=>{
 });
 document.addEventListener('input',e=>{if(e.target.dataset.i==='q'){q={t:$('#qt').value,c:$('#qc').value,p:$('#qp').value};drawList(cur())}});
 addEventListener('hashchange',()=>{if(dlg.open)close();isLink()?openLink():(view=null,draw());scrollTo(0,0)});
-addEventListener('storage',e=>{if(e.key===KEY){load();if(!dlg.open)draw();else{close();draw();toast('This group changed in another tab, so the form was closed.')}}});
+addEventListener('storage',e=>{if(e.key===LOOK)look(e.newValue);if(e.key===KEY){load();if(!dlg.open)draw();else{close();draw();toast('This group changed in another tab, so the form was closed.')}}});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!dlg.open){upkeep();draw()}});
 
-load();upkeep();isLink()?openLink():draw();
+load();try{look(localStorage.getItem(LOOK))}catch{look()}upkeep();isLink()?openLink():draw();
 if('serviceWorker'in navigator&&window===top&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>

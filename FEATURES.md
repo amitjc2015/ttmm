@@ -43,6 +43,7 @@ Data on the device itself is not encrypted. Anyone who can open the browser on t
 | View-only link to a group | New here: no server or account | Free | Opens the group read-only on any device. The group is carried in the part of the link after `#`, which browsers do not send to the server [9] |
 | Backup, restore and combine copies | New here: replaces cloud sync | Free | Combining never counts an entry twice |
 | Reduce a group to totals | New here | Free | Entries go, every balance is unchanged |
+| Color themes: Modern, Cool, Professional, Elegant | Common in splitters | Free | Choice is remembered on that device |
 | Undo delete, activity list | Common in splitters | Free | Delete can be undone for 8 seconds |
 
 ## How sharing works
