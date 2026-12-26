@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>TTMM</title>
+<meta name="claude:search" content="A group expense splitter for friends and family. People add shared expenses, split them equally, by amount, percent, shares, adjustment or item, and see who owes whom. Bold yellow header with balance bars for each person. Data stays in the browser; similar to Splitwise or Tricount without accounts or payments.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="TTMM">
+<meta name="theme-color" content="#ffc62b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1b111a);--ink:light-dark(#24101f,#f8edf4);--soft:light-dark(#6c5866,#c0a9b9);--line:light-dark(#e6dce3,#453042);--zone:light-dark(#f8f3f6,#291a27);--top:light-dark(#ffc62b,#4a1942);--topink:light-dark(#24101f,#fff);--btn:light-dark(#4a1942,#ffc62b);--btnink:light-dark(#fff,#24101f);--plus:light-dark(#0b6b4f,#6fdcb4);--minus:light-dark(#b3261e,#ff9c90)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 ui-rounded,"SF Pro Rounded","Segoe UI",Roboto,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(32px,8vw,46px);line-height:1.05;font-weight:800;overflow-wrap:anywhere}h2{font-size:21px;line-height:1.2}h3{font-size:17px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border:0;border-radius:12px;padding:8px 16px;background:var(--zone);font-weight:650}
+.go{background:var(--btn);color:var(--btnink)}.bad{color:var(--minus)}.link{background:none;padding:8px 4px;text-decoration:underline;text-underline-offset:3px}
+input,select,textarea{width:100%;min-height:46px;padding:9px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg)}
+input[type=checkbox]{width:22px;height:22px;min-height:0;flex:none;accent-color:var(--btn)}
+:focus-visible{outline:3px solid light-dark(#8a3a7e,#ffc62b);outline-offset:2px}
+label{display:block;font-weight:600;font-size:15px}label>input:not([type=checkbox]),label>select,label>textarea{margin-top:4px;font-weight:400;font-size:16px}
+.wrap{max-width:760px;margin:auto;padding-inline:18px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.row>.fill{flex:1 1 130px}
+.soft{color:var(--soft);font-size:15px}.plus{color:var(--plus)}.minus{color:var(--minus)}
+.num{font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}
+.stack{display:grid;gap:14px}
+.check{display:flex;gap:10px;align-items:center;min-height:44px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{background:var(--top);color:var(--topink);padding:max(14px,env(safe-area-inset-top)) 0 26px}
+.top button{background:light-dark(#24101f1a,#ffffff24)}
+.top .bar{display:flex;justify-content:space-between;gap:10px;margin-bottom:18px}
+.top .sub{margin-top:8px;max-width:46ch}
+.bal{display:grid;gap:9px;margin-top:22px}
+.bal div{display:grid;grid-template-columns:minmax(0,5.6em) minmax(0,1fr) auto;gap:10px;align-items:center}
+.bal .who{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:650}
+.bal i{height:22px;position:relative;background:linear-gradient(currentColor,currentColor) center/2px 100% no-repeat}
+.bal b{position:absolute;top:2px;bottom:2px;min-width:2px}
+.bal .r{left:50%;background:light-dark(#0b6b4f,#6fdcb4);border-radius:0 6px 6px 0}.bal .l{right:50%;background:light-dark(#b3261e,#ff9c90);border-radius:6px 0 0 6px}
+.bal .num{min-width:5.2em;text-align:right}
+.tabs{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1.5px solid var(--line)}
+.tabs .wrap{display:flex;gap:4px;padding-inline:10px}
+.tabs button{flex:1;background:none;border-radius:0;padding:12px 4px;font-size:15px;border-bottom:3px solid transparent}
+.tabs [aria-current=true]{border-color:var(--btn)}
+main{padding:22px 0 120px}
+.list{list-style:none;margin:0;padding:0}.list>li{border-bottom:1.5px solid var(--line)}
+.item{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:left;background:none;padding:12px 0;border-radius:0;font-weight:400}
+.item.g{grid-template-columns:minmax(0,1fr) auto}
+.item strong{display:block;overflow-wrap:anywhere}.item .soft{display:block}
+.day{background:var(--zone);border-radius:10px;text-align:center;padding:5px 0;font-size:13px;line-height:1.15}.day b{display:block;font-size:18px}
+.pay{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 0;flex-wrap:wrap}
+.zone{background:var(--zone);border-radius:16px;padding:16px}
+.meter{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px}.meter i{grid-column:1/-1;height:12px;background:var(--zone);border-radius:6px;overflow:hidden}.meter b{display:block;height:100%;background:var(--btn)}
+.fab{position:fixed;inset:auto 0 0;padding:12px 18px max(14px,env(safe-area-inset-bottom));display:flex;justify-content:center;pointer-events:none;z-index:3}
+.fab button{pointer-events:auto;width:min(420px,100%);min-height:54px;font-size:18px;box-shadow:0 6px 22px #0004}
+dialog{border:0;padding:0;margin:auto;width:min(600px,100%);max-width:100%;max-height:94dvh;border-radius:20px;background:var(--bg);color:var(--ink);overflow:auto;overscroll-behavior:contain}
+@media(max-width:620px){dialog{margin:auto 0 0;border-radius:20px 20px 0 0}}
+dialog::backdrop{background:#1b0f19a8}
+dialog form{padding:20px 18px max(20px,env(safe-area-inset-bottom));display:grid;gap:14px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}.amt{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
+.pp{display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:8px 12px;align-items:center}
+.line{border-top:1.5px solid var(--line);padding-top:12px;display:grid;gap:8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{border:1.5px solid var(--line);background:none;border-radius:22px;padding:6px 14px}.chips [aria-pressed=true]{background:var(--btn);color:var(--btnink);border-color:var(--btn)}
+.err{color:var(--minus);font-weight:650}.err:empty{display:none}
+#toast{position:fixed;left:50%;translate:-50% 0;bottom:92px;z-index:5;background:var(--ink);color:var(--bg);border-radius:14px;padding:6px 8px 6px 16px;display:flex;gap:8px;align-items:center;width:max-content;max-width:calc(100% - 32px)}#toast[hidden]{display:none}
+#toast button{background:none;text-decoration:underline}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:650}summary::after{content:"+";margin-left:10px;font-size:22px}[open]>summary::after{content:"−"}
+</style>
+<div id="app"></div>
+<dialog id="dlg" aria-label="Details"></dialog>
+<div id="toast" role="status" hidden></div>
+<noscript><p class="wrap">TTMM needs JavaScript to run. Everything stays on this device.</p></noscript>
+
+<script>
+{
+'use strict';
+/* ---------- Small helpers ---------- */
+const KEY='ttmm.v1', OLD='our-tab', DAY=864e5; // OLD: the app's first name, still read so earlier data opens
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>'i'+[...crypto.getRandomValues(new Uint8Array(9))].map(b=>b.toString(36).padStart(2,'0')).join('');
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const today=()=>ymd(new Date());
+const day=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const sum=a=>a.reduce((x,y)=>x+y,0);
+const CUR='USD EUR GBP INR CAD AUD NZD SGD AED JPY CNY HKD KRW THB IDR MYR PHP VND LKR NPR BDT PKR SAR QAR KWD CHF SEK NOK DKK PLN CZK HUF TRY ILS ZAR KES NGN EGP MXN BRL ARS CLP COP'.split(' ');
+const CATS={food:'Food and drink',groceries:'Groceries',stay:'Stay',travel:'Travel',home:'Home',bills:'Bills',fun:'Fun',shopping:'Shopping',gifts:'Gifts',kids:'Kids and family',pets:'Pets',other:'Other'};
+const MODES={equal:'Equally',exact:'Exact amounts',percent:'Percentages',shares:'Shares',adjust:'Equal, plus extras',items:'Item by item'};
+const REPS={'':'Does not repeat',week:'Every week',fort:'Every 2 weeks',month:'Every month',year:'Every year'};
+const dig=c=>new Intl.NumberFormat('en',{style:'currency',currency:c}).resolvedOptions().maximumFractionDigits;
+const money=(m,c)=>new Intl.NumberFormat(undefined,{style:'currency',currency:c}).format(m/10**dig(c));
+const plain=(m,c)=>(m/10**dig(c)).toFixed(dig(c));
+
+/* Calculator for amount boxes: + - * / and brackets, no eval. */
+function calc(src){
+  let s=String(src??'').replace(/\s/g,'').replace(/,(?=\d{3}(\D|$))/g,'').replace(/,/g,'.').replace(/×/g,'*').replace(/÷/g,'/'),i=0;
+  if(!s)return NaN;
+  const add=()=>{let v=mul();while(s[i]==='+'||s[i]==='-')v=s[i++]==='+'?v+mul():v-mul();return v};
+  const mul=()=>{let v=one();while(s[i]==='*'||s[i]==='/')v=s[i++]==='*'?v*one():v/one();return v};
+  const one=()=>{if(s[i]==='-'){i++;return -one()}if(s[i]==='('){i++;const v=add();if(s[i++]!==')')return NaN;return v}
+    const m=/^(\d+\.?\d*|\.\d+)/.exec(s.slice(i));if(!m)return NaN;i+=m[0].length;return +m[0]};
+  const v=add();return i===s.length&&Number.isFinite(v)?v:NaN;
+}
+const minor=(txt,c)=>{const v=calc(txt);return Number.isNaN(v)?NaN:Math.round(+(v*10**dig(c)).toFixed(4))};
+
+/* Refuse text that looks like contact or account details. */
+const risky=t=>/\S+@\S+\.\S+/.test(t)||/(?:\d[ .()-]?){9,}/.test(t);
+function safe(t,label){t=String(t).trim();if(risky(t))throw Error(`${label} looks like an email, phone, card or account number. Leave that out.`);return t}
+
+/* ---------- Money maths (whole minor units, always adds up) ---------- */
+function allocate(total,w){
+  const ids=Object.keys(w),W=sum(Object.values(w)),out={};
+  if(!(W>0))return out;
+  const raw=ids.map(k=>total*w[k]/W);ids.forEach((k,i)=>out[k]=Math.floor(raw[i]));
+  let left=total-sum(Object.values(out));
+  const order=ids.map((k,i)=>[k,raw[i]-Math.floor(raw[i])]).sort((a,b)=>b[1]-a[1]);
+  for(let i=0;left>0;i++,left--)out[order[i%order.length][0]]++;
+  return out;
+}
+const baseOf=(x,g)=>x.cur===g.cur?x.amt:Math.round(x.amt/10**dig(x.cur)*x.rate*10**dig(g.cur));
+function weights(x){
+  if(x.m==='items'){const w={};for(const it of x.items)for(const[p,a]of Object.entries(allocate(it.a,Object.fromEntries(it.w.map(p=>[p,1])))))w[p]=(w[p]||0)+a;return w}
+  if(x.m==='adjust'){const k=Object.keys(x.v),each=(x.amt-sum(Object.values(x.v)))/k.length;return Object.fromEntries(k.map(p=>[p,each+x.v[p]]))}
+  return x.v;
+}
+function parts(x,g){const t=baseOf(x,g);return{total:t,paid:allocate(t,x.paid),owed:allocate(t,weights(x))}}
+function netOf(x,g){
+  const n={};
+  if(x.t==='pay'){n[x.from]=x.amt;n[x.to]=-x.amt;return n}
+  const s=x.ref?-1:1,p=parts(x,g);
+  for(const k in p.paid)n[k]=(n[k]||0)+s*p.paid[k];
+  for(const k in p.owed)n[k]=(n[k]||0)-s*p.owed[k];
+  return n;
+}
+function balances(g){const b=Object.fromEntries(g.people.map(p=>[p.id,0]));for(const x of g.items){const n=netOf(x,g);for(const k in n)b[k]+=n[k]}return b}
+function transfers(net){
+  const o=[],up=[],dn=[];
+  for(const k in net)net[k]>0?up.push([k,net[k]]):net[k]<0&&dn.push([k,-net[k]]);
+  for(const d of dn){const u=up.find(u=>u[1]===d[1]);if(u&&d[1]){o.push({from:d[0],to:u[0],amt:d[1]});u[1]=d[1]=0}}
+  for(;;){up.sort((a,b)=>b[1]-a[1]);dn.sort((a,b)=>b[1]-a[1]);if(!up[0]?.[1]||!dn[0]?.[1])break;
+    const a=Math.min(up[0][1],dn[0][1]);o.push({from:dn[0][0],to:up[0][0],amt:a});up[0][1]-=a;dn[0][1]-=a}
+  return o;
+}
+function debts(g){
+  if(g.simp)return transfers(balances(g));
+  const m={};
+  for(const x of g.items)for(const t of transfers(netOf(x,g))){const[a,b]=[t.from,t.to].sort(),k=a+' '+b;m[k]=(m[k]||0)+(t.from===a?t.amt:-t.amt)}
+  return Object.entries(m).filter(e=>e[1]).map(([k,v])=>{const[a,b]=k.split(' ');return v>0?{from:a,to:b,amt:v}:{from:b,to:a,amt:-v}});
+}
+
+/* ---------- Storage ---------- */
+let db={groups:[],tip:0}, storeOK=true;
+function load(){
+  let raw=null;
+  try{raw=localStorage.getItem(KEY)??localStorage.getItem(OLD+'.v1')}catch{storeOK=false}
+  if(!raw){db={groups:[],tip:0};return}
+  try{const d=JSON.parse(raw);db={tip:d.tip||0,groups:d.groups.map(clean)}}
+  catch{try{localStorage.setItem(KEY+'.damaged',raw)}catch{}db={groups:[],tip:0};setTimeout(()=>toast('Saved data could not be read. A copy was set aside.'))}
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(db));localStorage.removeItem(OLD+'.v1');storeOK=true}catch{storeOK=false}}
+function changed(g,msg){g.ts=Date.now();if(msg)g.log=[{t:g.ts,m:msg},...g.log].slice(0,60);save()}
+const daysLeft=g=>Math.max(0,Math.ceil(g.keep-(Date.now()-g.ts)/DAY));
+const hasDetails=g=>g.items.some(x=>x.cat!=='carry');
+
+/* Check anything read from storage or a backup before using it. */
+function clean(r){
+  const bad=()=>{throw Error('This is not a valid TTMM backup.')};
+  const id=v=>typeof v==='string'&&/^[a-z0-9][\w@-]{0,90}$/i.test(v)?v:bad();
+  const str=(v,n)=>typeof v==='string'?v.slice(0,n):'';
+  const int=v=>Number.isSafeInteger(v)?v:bad(), nat=v=>int(v)>=0?v:bad();
+  const cur=v=>CUR.includes(v)?v:bad();
+  const dt=v=>/^\d{4}-\d\d-\d\d$/.test(v)?v:bad();
+  if(!r||!Array.isArray(r.people)||!Array.isArray(r.items)||!r.people.length||r.people.length>60||r.items.length>5000)bad();
+  const people=r.people.map(p=>({id:id(p.id),n:str(p.n,30)||bad(),off:!!p.off})),P=new Set(people.map(p=>p.id)),who=v=>P.has(v)?v:bad();
+  const map=(o,f)=>{const e=Object.entries(o||{}).map(([k,v])=>[who(k),f(v)]);return e.length?Object.fromEntries(e):bad()};
+  const num=v=>typeof v==='number'&&Number.isFinite(v)&&v>=0?v:bad();
+  const items=r.items.map(x=>{
+    const c={id:id(x.id),up:+x.up||0,date:dt(x.date)};
+    if(x.t==='pay')return{...c,t:'pay',from:who(x.from),to:who(x.to),amt:nat(x.amt),note:str(x.note,200)};
+    if(!MODES[x.m])bad();
+    const y={...c,t:'x',ref:!!x.ref,desc:str(x.desc,80),amt:nat(x.amt),cur:cur(x.cur),rate:num(x.rate??1),cat:x.cat==='carry'||CATS[x.cat]?x.cat:'other',m:x.m,note:str(x.note,300),paid:map(x.paid,nat),rep:REPS[x.rep]?x.rep:'',k:Math.min(nat(x.k||0),2000)};
+    if(x.m==='items'){y.items=x.items.map(i=>({n:str(i.n,60),a:nat(i.a),w:i.w.length?i.w.map(who):bad()}));y.tax=nat(x.tax||0);y.tip=nat(x.tip||0)}else y.v=map(x.v,x.m==='adjust'?int:num);
+    if(x.batch)y.batch=id(x.batch);
+    if(!(sum(Object.values(weights(y)))>0)&&y.amt)bad();
+    return y;
+  });
+  const batches={};for(const[k,v]of Object.entries(r.batches||{}))batches[id(k)]=v.map(id);
+  const dead={};for(const k of Object.keys(r.dead||{}))dead[id(k)]=1;
+  let def=null;try{if(r.def&&['equal','percent','shares'].includes(r.def.m))def={m:r.def.m,v:map(r.def.v,num)}}catch{}
+  return{id:id(r.id),name:str(r.name,50)||bad(),cur:cur(r.cur),keep:[15,30,60,90].includes(r.keep)?r.keep:30,simp:r.simp!==false,me:P.has(r.me)?r.me:null,people,items,dead,batches,def,ts:Math.min(+r.ts||Date.now(),Date.now()),log:(Array.isArray(r.log)?r.log:[]).slice(0,60).map(l=>({t:+l.t||0,m:str(l.m,200)}))};
+}
+
+/* Replace every entry with the totals people still owe. */
+function toTotals(g){
+  const ids=new Set();
+  for(const x of g.items)if(!x.batch)ids.add(x.id);
+  for(const b in g.batches)g.batches[b].forEach(i=>ids.add(i));
+  const covers=[...ids].sort();let h=2166136261;for(const c of covers.join())h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;
+  const batch='c'+h.toString(36)+covers.length,owe=transfers(balances(g));
+  g.items.forEach(x=>g.dead[x.id]=1);
+  g.items=owe.map((t,i)=>({id:`${batch}-${i}`,t:'x',cat:'carry',batch,desc:'Balance carried forward',amt:t.amt,cur:g.cur,rate:1,date:today(),paid:{[t.to]:t.amt},m:'exact',v:{[t.from]:t.amt},note:'',rep:'',k:0,up:Date.now()}));
+  g.items.forEach(x=>delete g.dead[x.id]);
+  g.batches={[batch]:covers};g.log=[];
+}
+/* Combine a friend's copy with ours without counting anything twice. */
+function merge(a,b){
+  if(a.cur!==b.cur)throw Error('The two copies use different currencies, so they cannot be combined.');
+  const all={...a.batches,...b.batches},keys=Object.keys(all),drop=new Set();
+  for(const x of keys)for(const y of keys)if(x<y){const X=new Set(all[x]),Y=new Set(all[y]),n=all[x].filter(i=>Y.has(i)).length;
+    if(n){if(n===X.size)drop.add(x);else if(n===Y.size)drop.add(y);else throw Error('Both copies were reduced to totals at different points, so they cannot be combined safely. Compare the totals by hand.')}}
+  const dead={...a.dead,...b.dead},covered=new Set(keys.filter(k=>!drop.has(k)).flatMap(k=>all[k])),m=new Map();
+  for(const x of[...a.items,...b.items]){
+    if(x.batch?drop.has(x.batch):dead[x.id]||covered.has(x.id))continue;
+    const o=m.get(x.id);if(!o||x.up>o.up)m.set(x.id,x);
+  }
+  drop.forEach(k=>delete all[k]);
+  const newer=b.ts>a.ts?b:a,older=newer===a?b:a,pp=new Map(older.people.map(p=>[p.id,p]));newer.people.forEach(p=>pp.set(p.id,p));
+  return{...a,name:newer.name,people:[...pp.values()],items:[...m.values()],dead,batches:all};
+}
+
+/* Repeating expenses and the keep-details window run when the app opens. */
+function nth(d0,rep,k){const d=day(d0);
+  if(rep==='week'||rep==='fort'){d.setDate(d.getDate()+k*(rep==='week'?7:14));return ymd(d)}
+  const mth=d.getMonth()+k*(rep==='year'?12:1),last=new Date(d.getFullYear(),mth+1,0).getDate();return ymd(new Date(d.getFullYear(),mth,Math.min(d.getDate(),last)))}
+function upkeep(){
+  const now=today();let dirty=false;
+  for(const g of db.groups){
+    for(const x of[...g.items])if(x.rep)for(let i=0;i<400;i++){const d=nth(x.date,x.rep,x.k+1);if(d>now)break;x.k++;dirty=true;const id=x.id+'@'+d;
+      if(!g.dead[id]&&!g.items.some(y=>y.id===id))g.items.push({...structuredClone(x),id,date:d,rep:'',k:0,up:Date.now()})}
+    if(hasDetails(g)&&!g.items.some(x=>x.rep)&&Date.now()-g.ts>g.keep*DAY){toTotals(g);g.log=[{t:Date.now(),m:`Details erased after ${g.keep} days. Totals kept.`}];dirty=true}
+  }
+  if(dirty)save();
+}
+
+/* ---------- Views ---------- */
+let tab='settle',q={t:'',c:'',p:''};
+const cur=()=>db.groups.find(g=>'#g-'+g.id===location.hash);
+const nm=(g,id)=>g.people.find(p=>p.id===id)?.n||'?';
+const opt=(o,sel)=>Object.entries(o).map(([k,v])=>`<option value="${esc(k)}"${k===sel?' selected':''}>${esc(v)}</option>`).join('');
+const curOpt=c=>CUR.map(x=>`<option${x===c?' selected':''}>${x}</option>`).join('');
+const pOpt=(g,sel,ps=g.people)=>ps.map(p=>`<option value="${p.id}"${p.id===sel?' selected':''}>${esc(p.n)}</option>`).join('');
+const KEEP={15:'15 days',30:'30 days',60:'60 days',90:'90 days'};
+const appleWeb=()=>(/iPhone|iPad/.test(navigator.userAgent)||(/Safari/.test(navigator.userAgent)&&!/Chrom|Android/.test(navigator.userAgent)))&&!matchMedia('(display-mode: standalone)').matches&&!navigator.standalone;
+const signed=(m,c)=>m?`${m>0?'+':'−'}${money(Math.abs(m),c)}`:money(0,c);
+
+function draw(){
+  const g=cur();document.title=g?g.name+' · TTMM':'TTMM';
+  $('#app').innerHTML=(g?groupView(g):homeView());
+  if(g&&tab==='list')drawList(g);
+}
+const warn=()=>storeOK?'':`<p class="zone bad">This browser is blocking storage, so nothing will be saved after you close the page. Private browsing is the usual cause.</p>`;
+function homeView(){
+  return`<header class="top"><div class="wrap"><h1>TTMM</h1><p class="sub">Split trips, dinners and household costs. No accounts, no bank details. Everything stays in this browser.</p></div></header>
+  <main><div class="wrap stack">${warn()}
+  ${appleWeb()&&!db.tip?`<div class="zone stack"><p><strong>On iPhone, iPad or Safari, add this page to your Home Screen or Dock first.</strong> Safari can erase a website's data after 7 days of use without a visit. The Home Screen version is exempt, and it keeps its own separate data.</p><div><button data-a="tip">Got it</button></div></div>`:''}
+  ${db.groups.length?`<h2>Your groups</h2><ul class="list">${db.groups.map(g=>{const b=balances(g),me=g.me?b[g.me]:null,open=Object.values(b).some(Boolean);
+    return`<li><button class="item g" data-a="open" data-id="${g.id}"><span><strong>${esc(g.name)}</strong><span class="soft">${g.people.filter(p=>!p.off).length} people${hasDetails(g)?'':', totals only'}</span></span><span class="num ${me>0?'plus':me<0?'minus':''}">${me?(me>0?'You get ':'You owe ')+money(Math.abs(me),g.cur):open?'Open':'Settled'}</span></button></li>`}).join('')}</ul>`
+  :`<div class="stack"><h2>Start with a group</h2><p>Name it, add nicknames, then put in what each person paid. TTMM works out who owes whom.</p></div>`}
+  <div class="row"><button class="go fill" data-a="new">New group</button><button class="fill" data-a="restore">Open a backup or friend's copy</button></div>
+  ${db.groups.length?'':'<div><button class="link" data-a="sample">Look around an example trip</button></div>'}
+  </div></main>`;
+}
+function bars(g){
+  const b=balances(g),max=Math.max(1,...Object.values(b).map(Math.abs));
+  return`<div class="bal">${g.people.filter(p=>!p.off||b[p.id]).map(p=>{const v=b[p.id];return`<div><span class="who">${esc(p.n)}</span><i aria-hidden="true">${v?`<b class="${v>0?'r':'l'}" style="width:${Math.abs(v)/max*50}%"></b>`:''}</i><span class="num">${signed(v,g.cur)}</span></div>`}).join('')}</div>`;
+}
+function groupView(g){
+  const T={settle:'Settle up',list:'Expenses',stats:'Insights',set:'Group'};
+  const n=daysLeft(g),rep=g.items.some(x=>x.rep);
+  return`<header class="top"><div class="wrap"><div class="bar"><button data-a="home">All groups</button><button data-a="share">Share totals</button></div>
+  <h1>${esc(g.name)}</h1>${bars(g)}</div></header>
+  <nav class="tabs"><div class="wrap">${Object.entries(T).map(([k,v])=>`<button data-a="tab" data-id="${k}" aria-current="${k===tab}">${v}</button>`).join('')}</div></nav>
+  <main><div class="wrap stack">${warn()}
+  ${hasDetails(g)&&!rep&&n<=5?`<div class="zone row"><p class="fill">Details are erased in ${n} ${n===1?'day':'days'}. Totals stay.</p><button data-a="extend">Keep ${g.keep} more days</button></div>`:''}
+  ${tab==='settle'?settleView(g):tab==='list'?listView(g):tab==='stats'?statsView(g):setView(g)}</div></main>
+  ${tab==='set'?'':'<div class="fab"><button class="go" data-a="add">Add expense</button></div>'}`;
+}
+function settleView(g){
+  const d=debts(g),b=balances(g),low=g.people.filter(p=>!p.off).sort((x,y)=>b[x.id]-b[y.id])[0];
+  return`<h2>${d.length?`${d.length} ${d.length===1?'payment settles':'payments settle'} everything`:'Everyone is settled'}</h2>
+  ${d.length?`<ul class="list">${d.map((t,i)=>`<li class="pay"><span><strong>${esc(nm(g,t.from))}</strong> pays <strong>${esc(nm(g,t.to))}</strong><br><span class="num">${money(t.amt,g.cur)}</span></span><button data-a="paid" data-id="${i}">Mark paid</button></li>`).join('')}</ul>
+  <p class="soft">Pay each other however you like, then mark it here. TTMM never moves money.</p>${low&&b[low.id]<0?`<p class="zone">Next bill: ${esc(low.n)} is furthest behind, so it is their turn to pay.</p>`:''}`:`<p class="soft">${g.items.length?'Nobody owes anything right now.':'Add the first expense to see who owes whom.'}</p>`}
+  <label class="check"><input type="checkbox" id="simp" data-c="simp"${g.simp?' checked':''}> Combine debts into fewer payments</label>
+  <div><button data-a="pay">Record another payment</button></div>`;
+}
+function listView(g){
+  return`<h2>Expenses and payments</h2><label>Search<input id="qt" type="search" data-i="q" value="${esc(q.t)}" placeholder="Dinner, taxi, note"></label>
+  <div class="two"><label>Category<select id="qc" data-i="q">${opt({'':'All',...CATS},q.c)}</select></label><label>Person<select id="qp" data-i="q"><option value="">Everyone</option>${pOpt(g,q.p)}</select></label></div><div id="list"></div>`;
+}
+function drawList(g){
+  const t=q.t.toLowerCase().trim();
+  const L=g.items.filter(x=>{
+    if(q.c&&x.cat!==q.c)return false;
+    if(q.p&&!(x.t==='pay'?[x.from,x.to]:[...Object.keys(x.paid),...Object.keys(weights(x))]).includes(q.p))return false;
+    return!t||[x.desc||'payment',x.note,CATS[x.cat],...(x.items||[]).map(i=>i.n)].join(' ').toLowerCase().includes(t);
+  }).sort((a,b)=>b.date.localeCompare(a.date)||b.up-a.up);
+  $('#list').innerHTML=L.length?`<ul class="list">${L.map(x=>{const d=day(x.date),p=x.t!=='pay'&&Object.keys(x.paid);
+    return`<li><button class="item" data-a="edit" data-id="${x.id}"><span class="day"><b>${d.getDate()}</b>${d.toLocaleDateString(undefined,{month:'short'})}</span>
+    <span><strong>${x.t==='pay'?`${esc(nm(g,x.from))} paid ${esc(nm(g,x.to))}`:esc(x.desc)}</strong><span class="soft">${x.t==='pay'?'Payment':x.cat==='carry'?`${esc(nm(g,Object.keys(x.v)[0]))} owes ${esc(nm(g,p[0]))}`:`${p.length>1?p.length+' people':esc(nm(g,p[0]))} ${x.ref?'got the refund':'paid'}${x.rep?', repeats':''}`}</span></span>
+    <span class="num">${x.t==='pay'?money(x.amt,g.cur):(x.ref?'−':'')+money(x.amt,x.cur)}</span></button></li>`}).join('')}</ul>`:`<p class="soft">${g.items.length?'Nothing matches. Clear the search or filters.':'No expenses yet.'}</p>`;
+}
+function stats(g){
+  const c={},paid={},owed={};let tot=0;
+  for(const x of g.items)if(x.t==='x'&&x.cat!=='carry'){const p=parts(x,g),s=x.ref?-1:1;tot+=s*p.total;c[x.cat]=(c[x.cat]||0)+s*p.total;for(const k in p.paid)paid[k]=(paid[k]||0)+s*p.paid[k];for(const k in p.owed)owed[k]=(owed[k]||0)+s*p.owed[k]}
+  return{c,paid,owed,tot};
+}
+function statsView(g){
+  const s=stats(g);if(!hasDetails(g))return'<h2>No spending to show</h2><p class="soft">Insights appear once the group has expenses.</p>';
+  const m=(o,name)=>{const e=Object.entries(o).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]),mx=Math.max(1,...e.map(x=>x[1]));return e.map(([k,v])=>`<div class="meter"><span>${esc(name(k))}</span><span class="num">${money(v,g.cur)}</span><i><b style="width:${Math.max(0,v/mx*100)}%"></b></i></div>`).join('')};
+  return`<h2>The group spent ${money(s.tot,g.cur)}</h2><h3>By category</h3>${m(s.c,k=>CATS[k])}<h3>What each person paid</h3>${m(s.paid,k=>nm(g,k))}<h3>What each person's share was</h3>${m(s.owed,k=>nm(g,k))}`;
+}
+function setView(g){
+  return`<h2>People</h2><p class="soft">Use nicknames. Choose which one is you to see your own total on the first page.</p>
+  <ul class="list">${g.people.map(p=>`<li class="pay"><span><strong>${esc(p.n)}</strong> <span class="soft">${p.id===g.me?'You':''}${p.off?' Left':''}</span></span><button data-a="person" data-id="${p.id}">Edit</button></li>`).join('')}</ul><div><button data-a="person">Add person</button></div>
+  <h2>Settings</h2><label>Group name<input id="gname" data-c="gname" maxlength="50" value="${esc(g.name)}"></label>
+  <label>Keep details for<select id="gkeep" data-c="gkeep">${opt(KEEP,String(g.keep))}</select></label>
+  <p class="soft">${!hasDetails(g)?'Only totals are stored for this group.':g.items.some(x=>x.rep)?'A repeating expense is active, so details are not erased automatically.':`Counted from the last change. In ${daysLeft(g)} days the entries are erased and only the totals owed stay.`}</p>
+  <div class="row">${hasDetails(g)?'<button data-a="extend">Restart the countdown</button><button data-a="totals">Erase details now, keep totals</button>':''}</div>
+  <h2>Copies</h2><p class="soft">A backup lets you move phones or hand the group to a friend. If both of you add expenses, open each other's backup and the entries are combined.</p>
+  <div class="row"><button data-a="backup">Make a backup</button><button data-a="restore">Open a backup</button><button data-a="csv">Spreadsheet (CSV)</button></div>
+  <details><summary>Recent activity</summary><ul class="list">${g.log.map(l=>`<li style="padding:8px 0">${esc(l.m)}<br><span class="soft">${new Date(l.t).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'})}</span></li>`).join('')||'<li class="soft">Nothing yet.</li>'}</ul></details>
+  <div><button class="bad" data-a="delgroup">Delete this group</button></div>`;
+}
+
+/* ---------- Dialogs ---------- */
+const dlg=$('#dlg');let onSubmit=null;
+function show(title,body,btn,fn,extra=''){
+  dlg.innerHTML=`<form novalidate><h2>${title}</h2>${body}<p class="err" role="alert"></p><div class="row">${btn?`<button class="go fill">${btn}</button>`:''}<button type="button" class="fill" data-a="close">${btn?'Cancel':'Close'}</button></div>${extra}</form>`;
+  onSubmit=fn;if(!dlg.open)dlg.showModal();dlg.scrollTop=0;
+}
+const close=()=>dlg.close();
+const fail=e=>{const p=dlg.querySelector('.err');p.textContent=e.message;p.scrollIntoView({block:'nearest'})};
+dlg.addEventListener('submit',async e=>{e.preventDefault();try{await onSubmit?.()}catch(x){fail(x)}});
+let tt;function toast(m,label,fn){const t=$('#toast');t.innerHTML=`<span></span>${label?`<button>${label}</button>`:''}`;t.firstChild.textContent=m;t.hidden=false;if(label)t.lastChild.onclick=()=>{t.hidden=true;fn()};clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,label?8000:3500)}
+const ask=(title,text,btn,fn)=>show(title,`<p>${text}</p>`,btn,()=>{close();fn()});
+async function copy(t){try{await navigator.clipboard.writeText(t);return true}catch{return false}}
+function download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+const fileName=g=>g.name.replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-|-$/g,'').toLowerCase()||'group';
+/* A box of text people can copy, save as a file, or send with the phone's share sheet. */
+function textBox(title,text,file,type,intro){
+  show(title,`<p>${intro}</p><textarea id="out" rows="8" readonly aria-label="${title}">${esc(text)}</textarea><div class="row"><button type="button" class="go fill" id="cp">Copy</button>${navigator.share?'<button type="button" class="fill" id="sh">Send</button>':''}${file?'<button type="button" class="fill" id="dl">Save file</button>':''}</div>`,'',null);
+  $('#cp').onclick=async()=>{$('#cp').textContent=await copy(text)?'Copied':'Select the text to copy';$('#out').select()};
+  if($('#sh'))$('#sh').onclick=()=>navigator.share({text}).catch(()=>{});
+  if($('#dl'))$('#dl').onclick=()=>download(file,text,type);
+}
+
+function newGroup(){
+  show('New group',`<label>Group name<input id="n1" maxlength="50" placeholder="Beach weekend" autocomplete="off"></label><label>Your nickname<input id="n2" maxlength="30" autocomplete="off"></label><label>Everyone else, separated by commas<input id="n3" placeholder="Sam, Priya, Leo" autocomplete="off"></label>
+  <div class="two"><label>Currency<select id="n4">${curOpt('USD')}</select></label><label>Keep details for<select id="n5">${opt(KEEP,'30')}</select></label></div><p class="soft">After that long without changes, entries are erased and only the totals owed stay.</p>`,'Create group',()=>{
+    const name=safe($('#n1').value,'Group name'),me=safe($('#n2').value,'Nickname'),rest=$('#n3').value.split(/[,\n]/).map(s=>safe(s,'Nickname').slice(0,30)).filter(Boolean),all=[me,...rest];
+    if(!name)throw Error('Give the group a name.');if(!me)throw Error('Add your nickname.');if(!rest.length)throw Error('Add at least one other person.');
+    if(new Set(all.map(s=>s.toLowerCase())).size<all.length)throw Error('Two people have the same nickname.');
+    if(all.length>60)throw Error('A group can have up to 60 people.');
+    const people=all.map(n=>({id:uid(),n,off:false}));
+    const g={id:uid(),name,cur:$('#n4').value,keep:+$('#n5').value,simp:true,me:people[0].id,people,items:[],dead:{},batches:{},def:null,log:[],ts:Date.now()};
+    db.groups.unshift(g);changed(g,'Group created');navigator.storage?.persist?.().catch(()=>{});close();tab='settle';location.hash='g-'+g.id;
+  });
+}
+function person(g,p){
+  show(p?'Edit person':'Add person',`<label>Nickname<input id="p1" maxlength="30" value="${esc(p?.n)}" autocomplete="off"></label><label class="check"><input type="checkbox" id="p2"${p&&g.me===p.id?' checked':''}> This is me</label>${p?`<label class="check"><input type="checkbox" id="p3"${p.off?' checked':''}> Has left the group</label>`:''}`,'Save',()=>{
+    const n=safe($('#p1').value,'Nickname');if(!n)throw Error('Add a nickname.');
+    if(g.people.some(o=>o!==p&&o.n.toLowerCase()===n.toLowerCase()))throw Error('Someone already has that nickname.');
+    const off=!!$('#p3')?.checked;
+    if(off&&balances(g)[p.id])throw Error(`${p.n} still has a balance. Settle it first.`);
+    if(off&&!p.off&&g.people.filter(o=>!o.off).length<3)throw Error('A group needs at least two people.');
+    if(p){p.n=n;p.off=off}else{if(g.people.length>=60)throw Error('A group can have up to 60 people.');p={id:uid(),n,off:false};g.people.push(p)}
+    if($('#p2').checked)g.me=p.id;else if(g.me===p.id)g.me=null;
+    changed(g,`${n} saved`);close();draw();
+  });
+}
+function payment(g,x,pre={}){
+  const v=x||pre,ps=g.people.filter(p=>!p.off||p.id===v.from||p.id===v.to);
+  show(x?'Edit payment':'Record a payment',`<div class="two"><label>Who paid<select id="y1">${pOpt(g,v.from??ps[0].id,ps)}</select></label><label>Who received it<select id="y2">${pOpt(g,v.to??ps[1]?.id,ps)}</select></label></div>
+  <div class="two"><label>Amount (${g.cur})<input id="y3" value="${v.amt?plain(v.amt,g.cur):''}" autocomplete="off"></label><label>Date<input id="y4" type="date" value="${x?.date||today()}"></label></div><label>Note<input id="y5" maxlength="200" value="${esc(x?.note)}" autocomplete="off"></label>`,'Save payment',()=>{
+    const amt=minor($('#y3').value,g.cur),from=$('#y1').value,to=$('#y2').value;
+    if(!(amt>0))throw Error('Enter an amount above zero.');if(from===to)throw Error('Choose two different people.');if(!$('#y4').value)throw Error('Choose a date.');
+    put(g,{id:x?.id||uid(),t:'pay',from,to,amt,date:$('#y4').value,note:safe($('#y5').value,'Note'),up:Date.now()},`${nm(g,from)} paid ${nm(g,to)} ${money(amt,g.cur)}`);
+  },x?del:'');
+}
+const del='<div><button type="button" class="bad" data-a="delitem">Delete</button></div>';
+let editing=null;
+function put(g,x,msg){const i=g.items.findIndex(y=>y.id===x.id);i<0?g.items.push(x):g.items[i]=x;changed(g,msg);upkeep();close();draw()}
+
+/* Expense form. d holds what is typed; build() turns it into an entry or explains the problem. */
+let d=null;
+function expense(g,x){
+  const act=g.people.filter(p=>!p.off||(x&&(x.paid[p.id]!=null||weights(x)[p.id]!=null))),def=!x&&g.def,V={};
+  const src=x||(def?{m:def.m,v:def.v}:null);
+  if(src?.v)for(const k in src.v)V[k]=src.m==='exact'||src.m==='adjust'?plain(src.v[k],x.cur):String(src.v[k]);
+  const pk=x?Object.keys(x.paid):[];
+  d={x,act,m:src?.m||'equal',V:src?.m==='equal'?{}:V,who:new Set(src?.v?Object.keys(src.v).filter(k=>act.some(p=>p.id===k)):act.map(p=>p.id)),
+    multi:pk.length>1,payer:pk[0]||(act.some(p=>p.id===g.me)?g.me:act[0].id),paid:pk.length>1?Object.fromEntries(pk.map(k=>[k,plain(x.paid[k],x.cur)])):{},
+    items:x?.items?x.items.map(i=>({n:i.n,a:plain(i.a,x.cur),w:new Set(i.w)})):[{n:'',a:'',w:new Set()}],tax:x?.tax?plain(x.tax,x.cur):'',tip:x?.tip?plain(x.tip,x.cur):''};
+  const c=x?.cur||g.cur;
+  show(x?'Edit expense':'Add expense',`<label>What was it for?<input id="e1" maxlength="80" value="${esc(x?.desc)}" placeholder="Dinner" autocomplete="off"></label>
+  <div class="two amt"><label>Amount<input id="e2" value="${x?plain(x.amt,c):''}" placeholder="48.50 or 20+28.50" autocomplete="off"></label><label>Currency<select id="e3">${curOpt(c)}</select></label></div>
+  <label id="erate">Exchange rate<input id="e4" inputmode="decimal" value="${x&&c!==g.cur?x.rate:''}" autocomplete="off"><span class="soft" id="ratehint"></span></label>
+  <div class="two"><label>Category<select id="e5">${opt(CATS,x?.cat||'food')}</select></label><label>Date<input id="e6" type="date" value="${x?.date||today()}"></label></div>
+  <div class="line" id="payers"></div><div class="line" id="split"></div><div class="zone" id="pre" aria-live="polite"></div>
+  <details${x&&(x.note||x.rep||x.ref)?' open':''}><summary>Note, repeat, refund</summary><div class="stack"><label>Note<input id="e7" maxlength="300" value="${esc(x?.note)}" autocomplete="off"></label><label>Repeat<select id="e8">${opt(REPS,x?.rep||'')}</select></label><label class="check"><input type="checkbox" id="e9"${x?.ref?' checked':''}> This is a refund or money coming in</label></div></details>`,x?'Save changes':'Add expense',()=>{
+    const y=build(g,true);
+    if($('#edef')?.checked)g.def={m:y.m,v:y.v};
+    put(g,y,`${y.desc}, ${money(y.amt,y.cur)} ${x?'changed':'added'}`);
+  },x?del:'');
+  drawPay();drawSplit(g);
+}
+function drawPay(){
+  $('#payers').innerHTML=`<label>Who paid?<select id="ep">${d.act.map(p=>`<option value="${p.id}"${!d.multi&&d.payer===p.id?' selected':''}>${esc(p.n)}</option>`).join('')}<option value="*"${d.multi?' selected':''}>Several people</option></select></label>${d.multi?`<div class="pp">${d.act.map(p=>`<span>${esc(p.n)}</span><input data-paid="${p.id}" value="${esc(d.paid[p.id])}" placeholder="0" aria-label="${esc(p.n)} paid">`).join('')}</div>`:''}`;
+}
+function drawSplit(g){
+  const chips=(set,i)=>`<div class="chips">${d.act.map(p=>`<button type="button" data-chip="${p.id}" data-i2="${i}" aria-pressed="${set.has(p.id)}">${esc(p.n)}</button>`).join('')}</div>`;
+  const hint={exact:'Amounts must add up to the total.',percent:'Percentages must add up to 100.',shares:'Two shares count twice as much as one. Useful for families or nights stayed.',adjust:'Split equally, then add what one person had on top.',items:'Tap who had each item. Tax and tip are shared in proportion. The total fills in by itself.'}[d.m];
+  let b='';
+  if(d.m==='equal')b=chips(d.who,'who');
+  else if(d.m==='items')b=d.items.map((it,i)=>`<div class="stack" style="gap:8px"><div class="row" style="flex-wrap:nowrap"><input data-in="${i}" value="${esc(it.n)}" maxlength="60" placeholder="Item" aria-label="Item ${i+1} name"><input data-ia="${i}" value="${esc(it.a)}" placeholder="Price" style="width:84px;flex:none" aria-label="Item ${i+1} price">${d.items.length>1?`<button type="button" style="flex:none;padding-inline:10px" data-ix="${i}" aria-label="Remove item ${i+1}">Remove</button>`:''}</div>${chips(it.w,i)}</div>`).join('')+`<div><button type="button" data-a="additem">Add item</button></div><div class="two"><label>Tax<input id="etax" value="${esc(d.tax)}" placeholder="0"></label><label>Tip<input id="etip" value="${esc(d.tip)}" placeholder="0"></label></div>`;
+  else b=(d.m==='adjust'?chips(d.who,'who'):'')+`<div class="pp">${d.act.filter(p=>d.m!=='adjust'||d.who.has(p.id)).map(p=>`<span>${esc(p.n)}</span><input data-v="${p.id}" value="${esc(d.V[p.id])}" placeholder="0" aria-label="${esc(p.n)}, ${MODES[d.m]}">`).join('')}</div>`;
+  $('#split').innerHTML=`<label>How is it split?<select id="em">${opt(MODES,d.m)}</select></label>${hint?`<p class="soft">${hint}</p>`:''}${b}${['equal','percent','shares'].includes(d.m)?'<label class="check"><input type="checkbox" id="edef"> Use this split for new expenses</label>':''}`;
+  $('#e2').readOnly=d.m==='items';preview(g);
+}
+function build(g,strict){
+  const c=$('#e3').value,o=d.x,E=m=>{throw Error(m)};
+  const y={id:o?.id||uid(),t:'x',ref:$('#e9').checked,desc:safe($('#e1').value,'Description'),cur:c,rate:1,cat:$('#e5').value,date:$('#e6').value,note:safe($('#e7').value,'Note'),m:d.m,rep:$('#e8').value,k:0,up:Date.now()};
+  if(o&&o.rep===y.rep&&o.date===y.date)y.k=o.k;
+  if(d.m==='items'){
+    y.items=d.items.filter(i=>i.a||i.n).map(i=>{const a=minor(i.a,c),n=safe(i.n,'Item');if(!(a>0))E(`Enter a price for ${n||'each item'}.`);if(!i.w.size)E(`Choose who had ${n||'each item'}.`);return{n,a,w:[...i.w]}});
+    if(!y.items.length)E('Add at least one item.');
+    y.tax=d.tax?minor(d.tax,c):0;y.tip=d.tip?minor(d.tip,c):0;if(!(y.tax>=0&&y.tip>=0))E('Check the tax and tip.');
+    y.amt=sum(y.items.map(i=>i.a))+y.tax+y.tip;$('#e2').value=plain(y.amt,c);
+  }else y.amt=minor($('#e2').value,c);
+  if(!(y.amt>0))E('Enter an amount above zero.');
+  if(y.amt>1e12)E('That amount is too large.');
+  if(c!==g.cur){y.rate=calc($('#e4').value);if(!(y.rate>0))E(`Enter how many ${g.cur} one ${c} is worth.`)}
+  if(d.multi){y.paid={};for(const p of d.act){const t=d.paid[p.id];if(!t)continue;const a=minor(t,c);if(!(a>=0))E(`Check what ${p.n} paid.`);if(a)y.paid[p.id]=a}
+    const s=sum(Object.values(y.paid));if(s!==y.amt)E(`Payers add up to ${money(s,c)}, not ${money(y.amt,c)}.`)}
+  else y.paid={[d.payer]:y.amt};
+  if(d.m!=='items'){
+    y.v={};const eq=d.m==='equal',adj=d.m==='adjust';
+    for(const p of d.act){if(eq||adj){if(!d.who.has(p.id))continue}else if(!d.V[p.id])continue;
+      const t=d.V[p.id],a=eq?1:d.m==='exact'||adj?(t?minor(t,c):0):calc(t);if(!(a>=0))E(`Check the number for ${p.n}.`);if(a||adj)y.v[p.id]=a}
+    if(!Object.keys(y.v).length)E(eq||adj?'Choose who shares this.':'Enter a number for at least one person.');
+    const s=sum(Object.values(y.v));
+    if(d.m==='exact'&&s!==y.amt)E(`${money(Math.abs(y.amt-s),c)} ${s<y.amt?'left to assign':'too much assigned'}.`);
+    if(d.m==='percent'&&Math.abs(s-100)>.01)E(`Percentages add up to ${+s.toFixed(2)}, not 100.`);
+    if(adj&&s>y.amt)E('The extras are more than the total.');
+  }
+  if(strict){if(!y.desc)E('Say what it was for.');if(!y.date)E('Choose a date.')}
+  return y;
+}
+function preview(g){
+  const c=$('#e3').value;$('#erate').hidden=c===g.cur;$('#erate').style.display=c===g.cur?'none':'';$('#ratehint').textContent=`1 ${c} = how many ${g.cur}? Type the rate you want to use.`;
+  let h;try{const y=build(g),p=parts(y,g);h=`<strong>${y.ref?'Each person gets back':"Each person's share"}</strong>${c!==g.cur?` <span class="soft">(${money(p.total,g.cur)} in all)</span>`:''}<br>`+Object.entries(p.owed).map(([k,v])=>`${esc(nm(g,k))} <span class="num">${money(v,g.cur)}</span>`).join(', ')}catch(e){h=`<span class="soft">${esc(e.message)}</span>`}
+  $('#pre').innerHTML=h;
+}
+dlg.addEventListener('input',e=>{
+  const t=e.target,g=cur();if(!d||!g||!$('#split'))return;const s=t.dataset;
+  if(s.paid)d.paid[s.paid]=t.value;else if(s.v)d.V[s.v]=t.value;else if(s.in)d.items[s.in].n=t.value;else if(s.ia)d.items[s.ia].a=t.value;
+  else if(t.id==='etax')d.tax=t.value;else if(t.id==='etip')d.tip=t.value;
+  else if(t.id==='ep'){d.multi=t.value==='*';if(!d.multi)d.payer=t.value;drawPay();$('#ep').focus()}
+  else if(t.id==='em'){d.m=t.value;d.V={};drawSplit(g);$('#em').focus();return}
+  dlg.querySelector('.err').textContent='';preview(g);
+});
+dlg.addEventListener('close',()=>{d=null;editing=null;onSubmit=null});
+
+/* ---------- Backups ---------- */
+const b64=u=>{let s='';for(const c of new Uint8Array(u))s+=String.fromCharCode(c);return btoa(s)};
+const un64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function keyFrom(pw,salt){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:310000,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function pack(g,pw){
+  const{me,log,...rest}=g,o={app:'ttmm',v:1,group:rest};if(!pw)return JSON.stringify(o);
+  const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
+  const data=await crypto.subtle.encrypt({name:'AES-GCM',iv},await keyFrom(pw,salt),new TextEncoder().encode(JSON.stringify(o)));
+  return JSON.stringify({app:'ttmm',v:1,locked:{salt:b64(salt),iv:b64(iv),data:b64(data)}});
+}
+async function unpack(text,pw){
+  let o;try{o=JSON.parse(text)}catch{throw Error('This is not a valid TTMM backup.')}
+  if(o?.app!=='ttmm'&&o?.app!==OLD)throw Error('This is not a valid TTMM backup.');
+  if(o.locked){if(!pw)throw Error('This backup is locked. Enter its passphrase.');
+    try{o=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:un64(o.locked.iv)},await keyFrom(pw,un64(o.locked.salt)),un64(o.locked.data))))}catch{throw Error('That passphrase does not open this backup.')}}
+  try{return clean(o.group)}catch{throw Error('This is not a valid TTMM backup.')}
+}
+function backup(g){
+  show('Make a backup',`<p>The backup holds the nicknames and every entry in this group. Add a passphrase so only people who know it can open it.</p><label>Passphrase (optional)<input id="b1" type="text" autocomplete="off" autocapitalize="off"></label><p class="soft">There is no way to recover a forgotten passphrase.</p>`,'Continue',async()=>{
+    textBox('Your backup',await pack(g,$('#b1').value),`${fileName(g)}-${today()}.json`,'application/json','Copy this text or save it as a file. Open it again with "Open a backup".')});
+}
+function restore(){
+  show('Open a backup',`<label>Choose a backup file<input id="r1" type="file" accept=".json,application/json,text/plain"></label><label>Or paste the backup text<textarea id="r2" rows="4" autocomplete="off"></textarea></label><label>Passphrase, if it has one<input id="r3" type="text" autocomplete="off" autocapitalize="off"></label>`,'Open',async()=>{
+    const f=$('#r1').files[0],text=f?await f.text():$('#r2').value.trim();if(!text)throw Error('Choose a file or paste the text.');
+    const n=await unpack(text,$('#r3').value),i=db.groups.findIndex(g=>g.id===n.id);let g=n;
+    if(i<0){n.me=null;db.groups.unshift(n)}else g=db.groups[i]=merge(db.groups[i],n);
+    changed(g,i<0?'Backup opened':'Combined with another copy');upkeep();close();location.hash='g-'+g.id;draw();
+    toast(i<0?'Group opened. Pick which person is you under Group.':'Both copies are now combined.');
+  });
+}
+function csv(g){
+  const cell=v=>{v=String(v);if(/^[=+@\t]|^-(?![\d.]+$)/.test(v))v="'"+v;return/[",\n]/.test(v)?`"${v.replace(/"/g,'""')}"`:v};
+  const rows=[['Date','Description','Category','Amount','Currency',`Amount in ${g.cur}`,'Note',...g.people.map(p=>p.n)]];
+  for(const x of[...g.items].sort((a,b)=>a.date.localeCompare(b.date))){const n=netOf(x,g),pay=x.t==='pay',s=x.ref?-1:1;
+    rows.push([x.date,pay?`${nm(g,x.from)} paid ${nm(g,x.to)}`:x.desc,pay?'Payment':CATS[x.cat]||'Carried forward',plain(s*x.amt,pay?g.cur:x.cur),pay?g.cur:x.cur,plain(s*(pay?x.amt:baseOf(x,g)),g.cur),x.note||'',...g.people.map(p=>plain(n[p.id]||0,g.cur))])}
+  const b=balances(g);rows.push(['','Total balance','','','','','',...g.people.map(p=>plain(b[p.id],g.cur))]);
+  textBox('Spreadsheet',rows.map(r=>r.map(cell).join(',')).join('\n'),`${fileName(g)}.csv`,'text/csv','Opens in Excel, Google Sheets or Numbers. Each person\'s column shows how the entry moved their balance.');
+}
+function shareText(g){
+  const b=balances(g),t=debts(g);
+  return`${g.name}: totals on ${new Date().toLocaleDateString()}\n\n${g.people.filter(p=>!p.off||b[p.id]).map(p=>`${p.n}: ${b[p.id]>0?'gets back '+money(b[p.id],g.cur):b[p.id]<0?'owes '+money(-b[p.id],g.cur):'settled'}`).join('\n')}${t.length?`\n\nTo settle up\n${t.map(x=>`${nm(g,x.from)} pays ${nm(g,x.to)} ${money(x.amt,g.cur)}`).join('\n')}`:''}`;
+}
+function sample(){
+  const P=['Asha','Ben','Chloe','Dev'].map(n=>({id:uid(),n,off:false})),[a,b,c,e]=P.map(p=>p.id),ago=n=>{const t=new Date();t.setDate(t.getDate()-n);return ymd(t)},all={[a]:1,[b]:1,[c]:1,[e]:1};
+  const X=(desc,amt,cat,n,p,m,v,o={})=>({id:uid(),t:'x',ref:false,desc,amt,cur:'USD',rate:1,cat,date:ago(n),paid:p,m,v,note:'',rep:'',k:0,up:Date.now(),...o});
+  const g={id:uid(),name:'Example lake trip',cur:'USD',keep:30,simp:true,me:a,people:P,dead:{},batches:{},def:null,log:[],ts:Date.now(),items:[
+    X('Cabin, 3 nights',54000,'stay',5,{[a]:54000},'shares',{[a]:3,[b]:3,[c]:3,[e]:2},{note:'Dev arrived a day later'}),
+    X('Groceries',12640,'groceries',5,{[b]:12640},'equal',all),X('Kayak rental',9600,'fun',4,{[c]:6000,[e]:3600},'equal',all),
+    X('Pizza night',7350,'food',4,{[e]:7350},'items',undefined,{items:[{n:'Pizzas',a:4400,w:[a,b,c,e]},{n:'Wine',a:1800,w:[a,c]}],tax:450,tip:700}),
+    X('Fuel',6000,'travel',3,{[b]:6000},'percent',{[a]:25,[b]:25,[c]:25,[e]:25}),X('Kayak deposit back',2000,'fun',3,{[c]:2000},'equal',all,{ref:true}),
+    {id:uid(),t:'pay',from:e,to:a,amt:5000,date:ago(1),note:'',up:Date.now()}]};
+  db.groups.unshift(g);changed(g,'Example created');tab='settle';location.hash='g-'+g.id;
+}
+
+/* ---------- Events ---------- */
+document.addEventListener('click',e=>{
+  const el=e.target.closest('button');if(!el)return;const g=cur(),s=el.dataset;
+  if(s.chip){const set=s.i2==='who'?d.who:d.items[s.i2].w;set.has(s.chip)?set.delete(s.chip):set.add(s.chip);if(d.m==='adjust')drawSplit(g);else{el.setAttribute('aria-pressed',set.has(s.chip));preview(g)}return}
+  if(s.ix){d.items.splice(s.ix,1);drawSplit(g);return}
+  const A={
+    close,home(){location.hash='home'},open(){tab='settle';q={t:'',c:'',p:''};location.hash='g-'+s.id},tip(){db.tip=1;save();draw()},new:newGroup,restore,sample,
+    tab(){tab=s.id;draw();const n=$('.tabs').offsetTop;if(scrollY>n)scrollTo(0,n)},
+    add(){expense(g)},additem(){d.items.push({n:'',a:'',w:new Set()});drawSplit(g);dlg.querySelector(`[data-in="${d.items.length-1}"]`).focus()},
+    edit(){const x=g.items.find(i=>i.id===s.id);if(x.cat==='carry')return toast('Carried totals cannot be edited. Record a payment to change them.');editing=x;x.t==='pay'?payment(g,x):expense(g,x)},
+    delitem(){const x=editing;g.items=g.items.filter(i=>i!==x);g.dead[x.id]=1;changed(g,`${x.desc||'Payment'} deleted`);close();draw();toast('Deleted','Undo',()=>{g.items.push({...x,id:uid(),up:Date.now()});changed(g,`${x.desc||'Payment'} restored`);draw()})},
+    pay(){payment(g)},paid(){payment(g,null,debts(g)[s.id])},person(){person(g,g.people.find(p=>p.id===s.id))},
+    extend(){changed(g,'Countdown restarted');draw();toast(`Details kept for ${g.keep} more days`)},
+    totals(){ask('Erase details?','All entries, notes and activity are erased from this device, and repeating expenses stop. The totals people owe stay. This cannot be undone.','Erase details',()=>{toTotals(g);changed(g,'Reduced to totals');draw()})},
+    delgroup(){ask('Delete this group?','The group and its totals are erased from this device. This cannot be undone unless you have a backup.','Delete group',()=>{db.groups=db.groups.filter(x=>x!==g);save();location.hash='home'})},
+    share(){textBox('Share totals',shareText(g),'','','Only nicknames and totals. No expense details.')},backup(){backup(g)},csv(){csv(g)}
+  };
+  if(Object.hasOwn(A,s.a||''))A[s.a]();
+});
+document.addEventListener('change',e=>{
+  const g=cur(),c=e.target.dataset.c,v=e.target.value;if(!c||!g)return;
+  try{if(c==='simp')g.simp=e.target.checked;else if(c==='gkeep')g.keep=+v;else if(c==='gname'){const n=safe(v,'Group name');if(!n)throw Error('The group needs a name.');g.name=n}
+  c==='simp'?save():changed(g,'Settings changed')}catch(x){toast(x.message)}
+  draw();
+});
+document.addEventListener('input',e=>{if(e.target.dataset.i==='q'){q={t:$('#qt').value,c:$('#qc').value,p:$('#qp').value};drawList(cur())}});
+addEventListener('hashchange',()=>{if(dlg.open)close();draw();scrollTo(0,0)});
+addEventListener('storage',e=>{if(e.key===KEY){load();if(!dlg.open)draw();else{close();draw();toast('This group changed in another tab, so the form was closed.')}}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!dlg.open){upkeep();draw()}});
+
+load();upkeep();draw();
+if('serviceWorker'in navigator&&window===top&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
