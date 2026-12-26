@@ -12,8 +12,8 @@
 | P2 | Catch sensitive data typed by mistake | Text that looks like an email, or has 9 or more digits in a row, is refused |
 | P3 | Group data never leaves the device unless the person sends it | No analytics or outside files; the page's security policy blocks network requests from its code |
 | P4 | Details are temporary | Entries are erased 15, 30, 60 or 90 days after the last change. Totals stay |
-| P5 | Sharing defaults to totals | "Share totals" has nicknames and amounts, no expense details |
-| P6 | Full copies can be protected | Optional passphrase encryption (AES-GCM) on backups |
+| P5 | The person who creates the group decides what others see | Each link shows either totals and expenses, or totals only |
+| P6 | Shared copies can be protected | Optional passphrase encryption (AES-GCM) on links and backups |
 
 Data on the device itself is not encrypted. Anyone who can open the browser on that phone can read it.
 
@@ -40,9 +40,19 @@ Data on the device itself is not encrypted. Anyone who can open the browser on t
 | Saved default split | Splitwise Pro [3] | Pro | New expenses start with it |
 | Spreadsheet export | Settle Up paid [5] | Pro | Opens in Excel, Sheets, Numbers |
 | Offline use | Tricount [6] | Free | Opens with no connection after the first visit |
+| View-only link to a group | New here: no server or account | Free | Opens the group read-only on any device. The group is carried in the part of the link after `#`, which browsers do not send to the server [9] |
 | Backup, restore and combine copies | New here: replaces cloud sync | Free | Combining never counts an entry twice |
 | Reduce a group to totals | New here | Free | Entries go, every balance is unchanged |
 | Undo delete, activity list | Common in splitters | Free | Delete can be undone for 8 seconds |
+
+## How sharing works
+
+1. The creator's browser holds the group. Only that copy can be changed.
+2. **Share** makes a link that carries a copy of the group as it is at that moment.
+3. Others open it and see balances, who pays whom, expenses and insights. Nothing is saved to their device's group list.
+4. After changes, the creator sends a new link. Old links keep showing the old copy.
+
+Limits: a link cannot be taken back. Expenses stop showing after the group's keep period, but stay inside the link, so use a passphrase or "Totals only" when that matters. Very large groups make long links that some apps may cut.
 
 ## Later requests
 
@@ -79,5 +89,6 @@ GitHub Pages only serves files, so any "Pro" lock inside this page could be remo
 6. IONOS comparison (Tricount): https://www.ionos.co.uk/digitalguide/online-marketing/web-analytics/best-bill-splitting-apps/
 7. WebKit storage policy: https://webkit.org/blog/10218/full-third-party-cookie-blocking-and-more/
 8. WebKit bug tracker, Home Screen exemption: https://bugs.webkit.org/show_bug.cgi?id=209501
+9. MDN, URL fragments are not sent to the server: https://developer.mozilla.org/en-US/docs/Web/URI/Reference/Fragment
 
 "Common in splitters" rows are general knowledge, not checked against a source.

@@ -199,7 +199,7 @@ function clean(r){
   const batches={};for(const[k,v]of Object.entries(r.batches||{}))batches[id(k)]=v.map(id);
   const dead={};for(const k of Object.keys(r.dead||{}))dead[id(k)]=1;
   let def=null;try{if(r.def&&['equal','percent','shares'].includes(r.def.m))def={m:r.def.m,v:map(r.def.v,num)}}catch{}
-  return{id:id(r.id),name:str(r.name,50)||bad(),cur:cur(r.cur),keep:[15,30,60,90].includes(r.keep)?r.keep:30,simp:r.simp!==false,me:P.has(r.me)?r.me:null,people,items,dead,batches,def,ts:Math.min(+r.ts||Date.now(),Date.now()),log:(Array.isArray(r.log)?r.log:[]).slice(0,60).map(l=>({t:+l.t||0,m:str(l.m,200)}))};
+  return{id:id(r.id),name:str(r.name,50)||bad(),cur:cur(r.cur),keep:[15,30,60,90].includes(r.keep)?r.keep:30,simp:r.simp!==false,me:P.has(r.me)?r.me:null,sent:+r.sent||0,people,items,dead,batches,def,ts:Math.min(+r.ts||Date.now(),Date.now()),log:(Array.isArray(r.log)?r.log:[]).slice(0,60).map(l=>({t:+l.t||0,m:str(l.m,200)}))};
 }
 
 /* Replace every entry with the totals people still owe. */
@@ -246,7 +246,9 @@ function upkeep(){
 
 /* ---------- Views ---------- */
 let tab='settle',q={t:'',c:'',p:''};
-const cur=()=>db.groups.find(g=>'#g-'+g.id===location.hash);
+const isLink=()=>location.hash.startsWith('#v=');
+let view=null,linkMsg=''; // view: the group inside a shared link. It is never saved.
+const cur=()=>isLink()?view:db.groups.find(g=>'#g-'+g.id===location.hash);
 const nm=(g,id)=>g.people.find(p=>p.id===id)?.n||'?';
 const opt=(o,sel)=>Object.entries(o).map(([k,v])=>`<option value="${esc(k)}"${k===sel?' selected':''}>${esc(v)}</option>`).join('');
 const curOpt=c=>CUR.map(x=>`<option${x===c?' selected':''}>${x}</option>`).join('');
@@ -257,10 +259,11 @@ const signed=(m,c)=>m?`${m>0?'+':'−'}${money(Math.abs(m),c)}`:money(0,c);
 
 function draw(){
   const g=cur();document.title=g?g.name+' · TTMM':'TTMM';
-  $('#app').innerHTML=(g?groupView(g):homeView());
+  $('#app').innerHTML=g?groupView(g):isLink()&&linkMsg?linkView():homeView();
   if(g&&tab==='list')drawList(g);
 }
 const warn=()=>storeOK?'':`<p class="zone bad">This browser is blocking storage, so nothing will be saved after you close the page. Private browsing is the usual cause.</p>`;
+function linkView(){return`<header class="top"><div class="wrap"><h1>Shared group</h1><p class="sub">${esc(linkMsg)}</p></div></header><main><div class="wrap"><button data-a="home">Go to TTMM</button></div></main>`}
 function homeView(){
   return`<header class="top"><div class="wrap"><h1>TTMM</h1><p class="sub">Split trips, dinners and household costs. No accounts, no bank details. Everything stays in this browser.</p></div></header>
   <main><div class="wrap stack">${warn()}
@@ -277,23 +280,24 @@ function bars(g){
   return`<div class="bal">${g.people.filter(p=>!p.off||b[p.id]).map(p=>{const v=b[p.id];return`<div><span class="who">${esc(p.n)}</span><i aria-hidden="true">${v?`<b class="${v>0?'r':'l'}" style="width:${Math.abs(v)/max*50}%"></b>`:''}</i><span class="num">${signed(v,g.cur)}</span></div>`}).join('')}</div>`;
 }
 function groupView(g){
-  const T={settle:'Settle up',list:'Expenses',stats:'Insights',set:'Group'};
+  const T={settle:'Settle up',list:'Expenses',stats:'Insights',...(g.ro?{}:{set:'Group'})};
   const n=daysLeft(g),rep=g.items.some(x=>x.rep);
-  return`<header class="top"><div class="wrap"><div class="bar"><button data-a="home">All groups</button><button data-a="share">Share totals</button></div>
+  return`<header class="top"><div class="wrap"><div class="bar"><button data-a="home">${g.ro?'Go to TTMM':'All groups'}</button><button data-a="${g.ro?'text':'share'}">${g.ro?'Copy totals':'Share'}</button></div>
   <h1>${esc(g.name)}</h1>${bars(g)}</div></header>
   <nav class="tabs"><div class="wrap">${Object.entries(T).map(([k,v])=>`<button data-a="tab" data-id="${k}" aria-current="${k===tab}">${v}</button>`).join('')}</div></nav>
   <main><div class="wrap stack">${warn()}
-  ${hasDetails(g)&&!rep&&n<=5?`<div class="zone row"><p class="fill">Details are erased in ${n} ${n===1?'day':'days'}. Totals stay.</p><button data-a="extend">Keep ${g.keep} more days</button></div>`:''}
+  ${g.ro?`<div class="zone"><p><strong>View only, as of ${esc(g.at.toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'}))}.</strong> ${g.old?'The details have expired, so only totals are shown.':'This copy does not update. After changes, ask for a new link.'}</p></div>`:g.sent&&g.ts>g.sent?`<div class="zone row"><p class="fill">You made changes after the last link you shared.</p><button data-a="share">Share a new link</button></div>`:''}
+  ${!g.ro&&hasDetails(g)&&!rep&&n<=5?`<div class="zone row"><p class="fill">Details are erased in ${n} ${n===1?'day':'days'}. Totals stay.</p><button data-a="extend">Keep ${g.keep} more days</button></div>`:''}
   ${tab==='settle'?settleView(g):tab==='list'?listView(g):tab==='stats'?statsView(g):setView(g)}</div></main>
-  ${tab==='set'?'':'<div class="fab"><button class="go" data-a="add">Add expense</button></div>'}`;
+  ${tab==='set'||g.ro?'':'<div class="fab"><button class="go" data-a="add">Add expense</button></div>'}`;
 }
 function settleView(g){
   const d=debts(g),b=balances(g),low=g.people.filter(p=>!p.off).sort((x,y)=>b[x.id]-b[y.id])[0];
   return`<h2>${d.length?`${d.length} ${d.length===1?'payment settles':'payments settle'} everything`:'Everyone is settled'}</h2>
-  ${d.length?`<ul class="list">${d.map((t,i)=>`<li class="pay"><span><strong>${esc(nm(g,t.from))}</strong> pays <strong>${esc(nm(g,t.to))}</strong><br><span class="num">${money(t.amt,g.cur)}</span></span><button data-a="paid" data-id="${i}">Mark paid</button></li>`).join('')}</ul>
-  <p class="soft">Pay each other however you like, then mark it here. TTMM never moves money.</p>${low&&b[low.id]<0?`<p class="zone">Next bill: ${esc(low.n)} is furthest behind, so it is their turn to pay.</p>`:''}`:`<p class="soft">${g.items.length?'Nobody owes anything right now.':'Add the first expense to see who owes whom.'}</p>`}
-  <label class="check"><input type="checkbox" id="simp" data-c="simp"${g.simp?' checked':''}> Combine debts into fewer payments</label>
-  <div><button data-a="pay">Record another payment</button></div>`;
+  ${d.length?`<ul class="list">${d.map((t,i)=>`<li class="pay"><span><strong>${esc(nm(g,t.from))}</strong> pays <strong>${esc(nm(g,t.to))}</strong><br><span class="num">${money(t.amt,g.cur)}</span></span>${g.ro?'':`<button data-a="paid" data-id="${i}">Mark paid</button>`}</li>`).join('')}</ul>
+  <p class="soft">${g.ro?'Pay each other however you like, then tell whoever keeps this group.':'Pay each other however you like, then mark it here.'} TTMM never moves money.</p>${low&&b[low.id]<0?`<p class="zone">Next bill: ${esc(low.n)} is furthest behind, so it is their turn to pay.</p>`:''}`:`<p class="soft">${g.items.length?'Nobody owes anything right now.':'Add the first expense to see who owes whom.'}</p>`}
+  ${g.ro?'':`<label class="check"><input type="checkbox" id="simp" data-c="simp"${g.simp?' checked':''}> Combine debts into fewer payments</label>
+  <div><button data-a="pay">Record another payment</button></div>`}`;
 }
 function listView(g){
   return`<h2>Expenses and payments</h2><label>Search<input id="qt" type="search" data-i="q" value="${esc(q.t)}" placeholder="Dinner, taxi, note"></label>
@@ -473,12 +477,66 @@ dlg.addEventListener('input',e=>{
 });
 dlg.addEventListener('close',()=>{d=null;editing=null;onSubmit=null});
 
+/* ---------- Shared links ----------
+   The whole group travels inside the link, after the #. Browsers do not send that part to any server.
+   First character: d = compressed, r = plain, e = locked with a passphrase. */
+const SITE='https://amitjc2015.github.io/ttmm/'; // used when this page is opened from a file or a preview
+const linkBase=()=>window===top&&/^https?:$/.test(location.protocol)?location.origin+location.pathname:SITE;
+const url64=u=>b64(u).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''),unurl=t=>un64(t.replace(/-/g,'+').replace(/_/g,'/'));
+async function pipe(bytes,T,max=Infinity){const rd=new Blob([bytes]).stream().pipeThrough(new T('deflate-raw')).getReader(),out=[];let n=0;for(;;){const{done,value}=await rd.read();if(done)break;n+=value.length;if(n>max){rd.cancel();throw Error('big')}out.push(value)}return new Uint8Array(await new Blob(out).arrayBuffer())}
+/* Short ids and no history, so the link stays small and holds nothing extra. */
+function slim(g,totals){
+  g=structuredClone(g);if(totals)toTotals(g);
+  const P=Object.fromEntries(g.people.map((p,i)=>[p.id,'p'+i])),map=o=>Object.fromEntries(Object.entries(o).map(([k,v])=>[P[k],v]));
+  const items=g.items.sort((a,b)=>b.date.localeCompare(a.date)||b.up-a.up).map((x,i)=>{
+    if(x.t==='pay')return{id:'i'+i,t:'pay',date:x.date,from:P[x.from],to:P[x.to],amt:x.amt,note:x.note||undefined};
+    const{batch,up,k,...o}=x;return{...o,id:'i'+i,ref:x.ref||undefined,note:x.note||undefined,rep:x.rep||undefined,rate:x.rate===1?undefined:x.rate,paid:map(x.paid),v:x.v&&map(x.v),items:x.items?.map(t=>({...t,w:t.w.map(p=>P[p])}))}});
+  return{at:Date.now(),group:{id:'shared',name:g.name,cur:g.cur,keep:g.keep,simp:g.simp,ts:g.ts,people:g.people.map(p=>({id:P[p.id],n:p.n,off:p.off||undefined})),items}};
+}
+async function makeLink(g,totals,pw){
+  let t='r',u=new TextEncoder().encode(JSON.stringify(slim(g,totals)));
+  if(self.CompressionStream)try{u=await pipe(u,CompressionStream);t='d'}catch{}
+  if(pw){const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),c=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},await keyFrom(pw,salt),u));
+    u=new Uint8Array([...salt,...iv,...c]);t='e'+t}
+  return linkBase()+'#v='+t+url64(u);
+}
+async function readLink(t,pw){
+  const lock=t[0]==='e';if(lock)t=t.slice(1);let u=unurl(t.slice(1));
+  if(lock)try{u=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(16,28)},await keyFrom(pw,u.slice(0,16)),u.slice(28)))}catch{throw Error('That passphrase does not open this link.')}
+  if(t[0]==='d'){if(!self.DecompressionStream)throw Error('This browser is too old to open the link. Update it and try again.');u=await pipe(u,DecompressionStream,4e6)}
+  const o=JSON.parse(new TextDecoder().decode(u)),g=clean(o.group),at=+o.at;if(!(at>0))throw Error();
+  g.ro=true;g.at=new Date(at);g.old=hasDetails(g)&&Date.now()>at+g.keep*DAY;if(g.old)toTotals(g);
+  return g;
+}
+async function openLink(){
+  const h=location.hash,t=h.slice(3),done=async pw=>{const g=await readLink(t,pw);if(location.hash!==h)return;view=g;linkMsg='';tab='settle';q={t:'',c:'',p:''}};
+  view=null;linkMsg='Opening the group.';
+  if(t[0]==='e'){linkMsg='This link is locked. Open it again to enter the passphrase.';draw();
+    return show('This group is locked',`<p>Ask the person who sent the link for the passphrase.</p><label>Passphrase<input id="k1" type="text" autocomplete="off" autocapitalize="off"></label>`,'Open',async()=>{
+      try{await done($('#k1').value)}catch(e){throw/^(That|This)/.test(e.message)?e:Error('This link is damaged. Ask for a new one.')}close();draw()})}
+  draw();try{await done()}catch(e){linkMsg=/^This browser/.test(e.message)?e.message:'This link is damaged or was cut short. Ask for a new one.'}draw();
+}
+function shareGroup(g){
+  show('Share this group',`<p>Your group stays in this browser. The link carries a view-only copy that others can open without an account.</p>
+  <label>What they can see<select id="s1"><option value="">Totals and every expense</option><option value="t">Totals only</option></select></label>
+  <label>Passphrase (optional)<input id="s2" type="text" autocomplete="off" autocapitalize="off"></label>
+  <p class="soft">Without a passphrase, anyone who gets the link can open it, and a link cannot be taken back. Expenses stop showing ${g.keep} days after you create it, but they remain inside the link.</p>`,'Create link',async()=>{
+    const pw=$('#s2').value,link=await makeLink(g,!!$('#s1').value,pw);g.sent=Date.now();save();draw();
+    textBox('Your link',link,'','',`Send this to your group. It shows the group as it is now, so share a new link after you make changes.${pw?' Send the passphrase separately.':''}${link.length>6000?' <strong>This is a long link and some apps may cut it.</strong> If it does not open, share totals only.':''}`);
+  },'<div><button type="button" class="link" data-a="text">Copy totals as text instead</button></div>');
+}
+/* What someone sees when they tap an entry in a shared group. */
+function detail(g,x){
+  const pay=x.t==='pay',p=pay?null:parts(x,g),L=o=>`<ul class="list">${Object.entries(o).map(([k,v])=>`<li class="pay"><span>${esc(nm(g,k))}</span><span class="num">${money(v,g.cur)}</span></li>`).join('')}</ul>`;
+  show(pay?'Payment':esc(x.desc),`<p class="soft">${day(x.date).toLocaleDateString(undefined,{dateStyle:'long'})}${pay||!CATS[x.cat]?'':', '+CATS[x.cat]}</p>${pay?`<p>${esc(nm(g,x.from))} paid ${esc(nm(g,x.to))} <span class="num">${money(x.amt,g.cur)}</span></p>`:`<h3>${x.ref?'Received by':'Paid by'}</h3>${L(p.paid)}<h3>Each person's share</h3>${L(p.owed)}${x.items?`<h3>Items</h3><ul class="list">${x.items.map(i=>`<li class="pay"><span>${esc(i.n||'Item')}<br><span class="soft">${i.w.map(w=>esc(nm(g,w))).join(', ')}</span></span><span class="num">${money(i.a,x.cur)}</span></li>`).join('')}</ul>`:''}`}${x.note?`<p class="zone">${esc(x.note)}</p>`:''}`,'',null);
+}
+
 /* ---------- Backups ---------- */
 const b64=u=>{let s='';for(const c of new Uint8Array(u))s+=String.fromCharCode(c);return btoa(s)};
 const un64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 async function keyFrom(pw,salt){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:310000,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
 async function pack(g,pw){
-  const{me,log,...rest}=g,o={app:'ttmm',v:1,group:rest};if(!pw)return JSON.stringify(o);
+  const{me,log,sent,...rest}=g,o={app:'ttmm',v:1,group:rest};if(!pw)return JSON.stringify(o);
   const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
   const data=await crypto.subtle.encrypt({name:'AES-GCM',iv},await keyFrom(pw,salt),new TextEncoder().encode(JSON.stringify(o)));
   return JSON.stringify({app:'ttmm',v:1,locked:{salt:b64(salt),iv:b64(iv),data:b64(data)}});
@@ -536,14 +594,15 @@ document.addEventListener('click',e=>{
     close,home(){location.hash='home'},open(){tab='settle';q={t:'',c:'',p:''};location.hash='g-'+s.id},tip(){db.tip=1;save();draw()},new:newGroup,restore,sample,
     tab(){tab=s.id;draw();const n=$('.tabs').offsetTop;if(scrollY>n)scrollTo(0,n)},
     add(){expense(g)},additem(){d.items.push({n:'',a:'',w:new Set()});drawSplit(g);dlg.querySelector(`[data-in="${d.items.length-1}"]`).focus()},
-    edit(){const x=g.items.find(i=>i.id===s.id);if(x.cat==='carry')return toast('Carried totals cannot be edited. Record a payment to change them.');editing=x;x.t==='pay'?payment(g,x):expense(g,x)},
+    edit(){const x=g.items.find(i=>i.id===s.id);if(g.ro)return detail(g,x);if(x.cat==='carry')return toast('Carried totals cannot be edited. Record a payment to change them.');editing=x;x.t==='pay'?payment(g,x):expense(g,x)},
     delitem(){const x=editing;g.items=g.items.filter(i=>i!==x);g.dead[x.id]=1;changed(g,`${x.desc||'Payment'} deleted`);close();draw();toast('Deleted','Undo',()=>{g.items.push({...x,id:uid(),up:Date.now()});changed(g,`${x.desc||'Payment'} restored`);draw()})},
     pay(){payment(g)},paid(){payment(g,null,debts(g)[s.id])},person(){person(g,g.people.find(p=>p.id===s.id))},
     extend(){changed(g,'Countdown restarted');draw();toast(`Details kept for ${g.keep} more days`)},
     totals(){ask('Erase details?','All entries, notes and activity are erased from this device, and repeating expenses stop. The totals people owe stay. This cannot be undone.','Erase details',()=>{toTotals(g);changed(g,'Reduced to totals');draw()})},
     delgroup(){ask('Delete this group?','The group and its totals are erased from this device. This cannot be undone unless you have a backup.','Delete group',()=>{db.groups=db.groups.filter(x=>x!==g);save();location.hash='home'})},
-    share(){textBox('Share totals',shareText(g),'','','Only nicknames and totals. No expense details.')},backup(){backup(g)},csv(){csv(g)}
+    share(){shareGroup(g)},text(){textBox('Totals',shareText(g),'','','Only nicknames and totals. No expense details.')},backup(){backup(g)},csv(){csv(g)}
   };
+  if(g?.ro&&!['close','home','tab','edit','text'].includes(s.a))return;
   if(Object.hasOwn(A,s.a||''))A[s.a]();
 });
 document.addEventListener('change',e=>{
@@ -553,11 +612,11 @@ document.addEventListener('change',e=>{
   draw();
 });
 document.addEventListener('input',e=>{if(e.target.dataset.i==='q'){q={t:$('#qt').value,c:$('#qc').value,p:$('#qp').value};drawList(cur())}});
-addEventListener('hashchange',()=>{if(dlg.open)close();draw();scrollTo(0,0)});
+addEventListener('hashchange',()=>{if(dlg.open)close();isLink()?openLink():(view=null,draw());scrollTo(0,0)});
 addEventListener('storage',e=>{if(e.key===KEY){load();if(!dlg.open)draw();else{close();draw();toast('This group changed in another tab, so the form was closed.')}}});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!dlg.open){upkeep();draw()}});
 
-load();upkeep();draw();
+load();upkeep();isLink()?openLink():draw();
 if('serviceWorker'in navigator&&window===top&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>

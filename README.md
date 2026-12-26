@@ -1,12 +1,14 @@
 # TTMM
 
-Split group costs with friends and family. No accounts, no payments. Data stays in the browser.
+Split group costs with friends and family. No accounts, no payments. The group lives in the browser of the person who creates it. They share a view-only link so others can see it.
 
 ## Put it on GitHub Pages
 
 1. Open this repository's Settings, then Pages.
 2. Under "Branch" choose `main` and `/ (root)`, then Save.
 3. After a minute or so it is live at <https://amitjc2015.github.io/ttmm/>.
+
+If you host it at another address, change `SITE` in `index.html` to match.
 
 There is nothing to build or install. `index.html` works without the other files; they add offline use and the Home Screen icon.
 
